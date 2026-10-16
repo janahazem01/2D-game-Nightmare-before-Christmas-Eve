@@ -1,192 +1,286 @@
-#include "player.h"
-#include "ProgressionManager.h"
-
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+
 #include <iostream>
 #include <string>
 
-// --- Member 4 Global Manager ---
+#include "lane.h"
+#include "player.h"
+#include "ProgressionManager.h" // Member 4 Progression & Economy Class
+
+// --- Global Instance of Member 4 State Manager ---
 ProgressionManager gameProgression;
 
-// --- Member 4 UI Shader & Renderer Setup ---
-const char* uiVertexShaderSource = R"(
-#version 430 core
-layout (location = 0) in vec3 aPos;
-void main() { gl_Position = vec4(aPos, 1.0); }
+// World rendering shaders.
+const char* worldVertexShaderSource = R"(
+    #version 430 core
+
+    layout (location = 0) in vec2 aPos;
+
+    void main()
+    {
+        gl_Position = vec4(aPos, 0.0, 1.0);
+    }
 )";
 
-const char* uiFragmentShaderSource = R"(
-#version 430 core
-out vec4 FragColor;
-uniform vec4 uColor;
-void main() { FragColor = uColor; }
+const char* worldFragmentShaderSource = R"(
+    #version 430 core
+
+    uniform vec4 uColor;
+
+    out vec4 FragColor;
+
+    void main()
+    {
+        FragColor = uColor;
+    }
 )";
 
-GLuint uiShaderProgram = 0;
-GLint uiColorLocation = -1;
-GLuint uiVAO = 0, uiVBO = 0;
-
-GLuint compileUIShader(GLenum type, const char* source)
+GLuint compileWorldShader(GLenum type, const char* source)
 {
     GLuint shader = glCreateShader(type);
+
     glShaderSource(shader, 1, &source, nullptr);
     glCompileShader(shader);
+
+    GLint success = GL_FALSE;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+
+    if (!success)
+    {
+        char infoLog[1024];
+        glGetShaderInfoLog(shader, sizeof(infoLog), nullptr, infoLog);
+
+        std::cerr << "World shader compilation failed:\n"
+            << infoLog << '\n';
+
+        glDeleteShader(shader);
+        return 0;
+    }
+
     return shader;
 }
 
-void initUIRenderer()
+GLuint createWorldShaderProgram()
 {
-    GLuint vs = compileUIShader(GL_VERTEX_SHADER, uiVertexShaderSource);
-    GLuint fs = compileUIShader(GL_FRAGMENT_SHADER, uiFragmentShaderSource);
-    uiShaderProgram = glCreateProgram();
-    glAttachShader(uiShaderProgram, vs);
-    glAttachShader(uiShaderProgram, fs);
-    glLinkProgram(uiShaderProgram);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
+    GLuint vertexShader =
+        compileWorldShader(GL_VERTEX_SHADER, worldVertexShaderSource);
 
-    uiColorLocation = glGetUniformLocation(uiShaderProgram, "uColor");
+    GLuint fragmentShader =
+        compileWorldShader(GL_FRAGMENT_SHADER, worldFragmentShaderSource);
 
-    glGenVertexArrays(1, &uiVAO);
-    glGenBuffers(1, &uiVBO);
+    if (vertexShader == 0 || fragmentShader == 0)
+    {
+        if (vertexShader != 0)
+            glDeleteShader(vertexShader);
 
-    glBindVertexArray(uiVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, uiVBO);
-    glBufferData(GL_ARRAY_BUFFER, 18 * sizeof(float), nullptr, GL_DYNAMIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
+        if (fragmentShader != 0)
+            glDeleteShader(fragmentShader);
+
+        return 0;
+    }
+
+    GLuint program = glCreateProgram();
+
+    glAttachShader(program, vertexShader);
+    glAttachShader(program, fragmentShader);
+    glLinkProgram(program);
+
+    GLint success = GL_FALSE;
+    glGetProgramiv(program, GL_LINK_STATUS, &success);
+
+    if (!success)
+    {
+        char infoLog[1024];
+        glGetProgramInfoLog(program, sizeof(infoLog), nullptr, infoLog);
+
+        std::cerr << "World shader linking failed:\n"
+            << infoLog << '\n';
+
+        glDeleteProgram(program);
+        program = 0;
+    }
+
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+
+    return program;
+}
+
+// Draw a rectangle using two triangles.
+void drawRect(
+    GLuint shaderProgram,
+    GLuint VAO,
+    GLuint VBO,
+    GLint colorLocation,
+    float xLeft,
+    float yBottom,
+    float xRight,
+    float yTop,
+    float r,
+    float g,
+    float b,
+    float a = 1.0f)
+{
+    float vertices[] =
+    {
+        xLeft,  yBottom,
+        xRight, yBottom,
+        xRight, yTop,
+
+        xLeft,  yBottom,
+        xRight, yTop,
+        xLeft,  yTop
+    };
+
+    glUseProgram(shaderProgram);
+
+    glUniform4f(colorLocation, r, g, b, a);
+
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
+    glBufferSubData(
+        GL_ARRAY_BUFFER,
+        0,
+        sizeof(vertices),
+        vertices);
+
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+
     glBindVertexArray(0);
 }
 
-void drawUIRect(float xLeft, float yBottom, float xRight, float yTop, const float color[4])
+// Helper to draw a 7-segment digit for the coin balance
+void drawDigit(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    int digit, float x, float y, float w, float h, float r, float g, float b, float a = 1.0f)
 {
-    float vertices[] = {
-        xLeft,  yBottom, 0.0f, xRight, yBottom, 0.0f, xRight, yTop, 0.0f,
-        xLeft,  yBottom, 0.0f, xRight, yTop,    0.0f, xLeft,  yTop, 0.0f
-    };
-    glUseProgram(uiShaderProgram);
-    glBindVertexArray(uiVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, uiVBO);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
-    glUniform4f(uiColorLocation, color[0], color[1], color[2], color[3]);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-}
+    float t = w * 0.22f; // thickness
 
-void drawUIDigit(int digit, float x, float y, float w, float h, const float color[4])
-{
-    float t = w * 0.22f;
     bool seg[10][7] = {
         {1,1,1,0,1,1,1},{0,0,1,0,0,1,0},{1,0,1,1,1,0,1},{1,0,1,1,0,1,1},{0,1,1,1,0,1,0},
         {1,1,0,1,0,1,1},{1,1,0,1,1,1,1},{1,0,1,0,0,1,0},{1,1,1,1,1,1,1},{1,1,1,1,0,1,1}
     };
+
     if (digit < 0 || digit > 9) return;
-    if (seg[digit][0]) drawUIRect(x, y + h - t, x + w, y + h, color);
-    if (seg[digit][1]) drawUIRect(x, y + h / 2.0f, x + t, y + h, color);
-    if (seg[digit][2]) drawUIRect(x + w - t, y + h / 2.0f, x + w, y + h, color);
-    if (seg[digit][3]) drawUIRect(x, y + h / 2.0f - t / 2.0f, x + w, y + h / 2.0f + t / 2.0f, color);
-    if (seg[digit][4]) drawUIRect(x, y, x + t, y + h / 2.0f, color);
-    if (seg[digit][5]) drawUIRect(x + w - t, y, x + w, y + h / 2.0f, color);
-    if (seg[digit][6]) drawUIRect(x, y, x + w, y + t, color);
+
+    if (seg[digit][0]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h - t, x + w, y + h, r, g, b, a);
+    if (seg[digit][1]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h / 2.0f, x + t, y + h, r, g, b, a);
+    if (seg[digit][2]) drawRect(shaderProgram, VAO, VBO, colorLocation, x + w - t, y + h / 2.0f, x + w, y + h, r, g, b, a);
+    if (seg[digit][3]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h / 2.0f - t / 2.0f, x + w, y + h / 2.0f + t / 2.0f, r, g, b, a);
+    if (seg[digit][4]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y, x + t, y + h / 2.0f, r, g, b, a);
+    if (seg[digit][5]) drawRect(shaderProgram, VAO, VBO, colorLocation, x + w - t, y, x + w, y + h / 2.0f, r, g, b, a);
+    if (seg[digit][6]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y, x + w, y + t, r, g, b, a);
 }
 
-void drawUINumber(int number, float startX, float startY, float digitW, float digitH, const float color[4])
+// Helper to draw multi-digit numbers
+void drawNumber(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    int number, float startX, float startY, float digitW, float digitH, float r, float g, float b, float a = 1.0f)
 {
     std::string str = std::to_string(number);
     float offset = 0.0f;
     for (char c : str) {
-        drawUIDigit(c - '0', startX + offset, startY, digitW, digitH, color);
+        drawDigit(shaderProgram, VAO, VBO, colorLocation, c - '0', startX + offset, startY, digitW, digitH, r, g, b, a);
         offset += digitW + 0.015f;
     }
 }
 
-void renderMember4UI(int hoveredCardIndex)
+// Member 4: Render Cards UI & Coin Balance Display
+void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, int hoveredCardIndex)
 {
-    const float cardMeleeColor[] = { 0.85f, 0.45f, 0.15f, 1.0f }; // Orange
-    const float cardRangedColor[] = { 0.25f, 0.55f, 0.85f, 1.0f }; // Blue
-    const float cardDefColor[] = { 0.35f, 0.75f, 0.35f, 1.0f }; // Green
-    const float cardLockedColor[] = { 0.20f, 0.20f, 0.20f, 1.0f }; // Locked / Grayscale
-    const float cardHoverColor[] = { 0.95f, 0.95f, 0.40f, 1.0f };
-    const float cardSelColor[] = { 1.00f, 0.84f, 0.00f, 1.0f };
-    const float iconColor[] = { 1.00f, 1.00f, 1.00f, 1.0f };
-    const float coinGoldColor[] = { 1.00f, 0.84f, 0.00f, 1.0f };
-
     // Draw Cards
     for (int i = 0; i < 3; i++) {
         bool unlocked = gameProgression.isCardUnlocked(gameProgression.cards[i].type);
-        const float* colorToUse = cardLockedColor;
+        float r = 0.20f, g = 0.20f, b = 0.20f; // Locked Card default (grayscale)
 
         if (unlocked) {
             if (gameProgression.currentSelectedCard == gameProgression.cards[i].type) {
-                colorToUse = cardSelColor;
+                r = 1.00f; g = 0.84f; b = 0.00f; // Active Selected Card (Gold)
             }
             else if (i == hoveredCardIndex) {
-                colorToUse = cardHoverColor;
+                r = 0.95f; g = 0.95f; b = 0.40f; // Hover Highlight (Yellow)
             }
             else {
-                if (i == 0) colorToUse = cardMeleeColor;
-                if (i == 1) colorToUse = cardRangedColor;
-                if (i == 2) colorToUse = cardDefColor;
+                if (i == 0) { r = 0.85f; g = 0.45f; b = 0.15f; } // Melee Orange
+                if (i == 1) { r = 0.25f; g = 0.55f; b = 0.85f; } // Ranged Blue
+                if (i == 2) { r = 0.35f; g = 0.75f; b = 0.35f; } // Defense Green
             }
         }
 
-        // Card Background
-        drawUIRect(gameProgression.cards[i].xLeft, gameProgression.cards[i].yBottom,
-            gameProgression.cards[i].xRight, gameProgression.cards[i].yTop, colorToUse);
+        // Draw Card Quad
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            gameProgression.cards[i].xLeft, gameProgression.cards[i].yBottom,
+            gameProgression.cards[i].xRight, gameProgression.cards[i].yTop,
+            r, g, b);
 
-        // Troop Icons
+        // Draw Troop Icons inside cards
         float cx = (gameProgression.cards[i].xLeft + gameProgression.cards[i].xRight) / 2.0f;
         float cy = (gameProgression.cards[i].yBottom + gameProgression.cards[i].yTop) / 2.0f;
 
-        if (i == 0) { // Sword
-            drawUIRect(cx - 0.015f, cy - 0.04f, cx + 0.015f, cy + 0.04f, iconColor);
+        if (i == 0) { // Sword Icon (Melee)
+            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.015f, cy - 0.04f, cx + 0.015f, cy + 0.04f, 1.0f, 1.0f, 1.0f);
         }
-        else if (i == 1) { // Arrow
-            drawUIRect(cx - 0.04f, cy - 0.01f, cx + 0.04f, cy + 0.01f, iconColor);
-            drawUIRect(cx + 0.02f, cy - 0.025f, cx + 0.04f, cy + 0.025f, iconColor);
+        else if (i == 1) { // Arrow Icon (Ranged)
+            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.04f, cy - 0.01f, cx + 0.04f, cy + 0.01f, 1.0f, 1.0f, 1.0f);
+            drawRect(shaderProgram, VAO, VBO, colorLocation, cx + 0.02f, cy - 0.025f, cx + 0.04f, cy + 0.025f, 1.0f, 1.0f, 1.0f);
         }
-        else if (i == 2) { // Shield
-            drawUIRect(cx - 0.04f, cy - 0.03f, cx + 0.04f, cy + 0.03f, iconColor);
+        else if (i == 2) { // Shield Icon (Defense)
+            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.04f, cy - 0.03f, cx + 0.04f, cy + 0.03f, 1.0f, 1.0f, 1.0f);
         }
     }
 
-    // Coin Counter (Top-Right)
-    drawUIRect(0.60f, 0.83f, 0.66f, 0.91f, coinGoldColor);
-    drawUINumber(gameProgression.currentCoins, 0.70f, 0.83f, 0.035f, 0.08f, coinGoldColor);
+    // Draw Coin Counter (Gold square + Digital balance)
+    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.60f, 0.83f, 0.66f, 0.91f, 1.00f, 0.84f, 0.00f);
+    drawNumber(shaderProgram, VAO, VBO, colorLocation, gameProgression.currentCoins, 0.70f, 0.83f, 0.035f, 0.08f, 1.00f, 0.84f, 0.00f);
+}
+
+// Convert mouse position into OpenGL's normalized device coordinates.
+void getMouseNDC(
+    GLFWwindow* window,
+    double& mouseX,
+    double& mouseY)
+{
+    double pixelX;
+    double pixelY;
+
+    glfwGetCursorPos(window, &pixelX, &pixelY);
+
+    int windowWidth;
+    int windowHeight;
+
+    glfwGetWindowSize(window, &windowWidth, &windowHeight);
+
+    mouseX = (2.0 * pixelX / windowWidth) - 1.0;
+    mouseY = 1.0 - (2.0 * pixelY / windowHeight);
 }
 
 int main()
 {
-    // --------------------------------------
-    // 1. Initialize GLFW
-    // --------------------------------------
-
+    // 1. Initialize GLFW.
     if (!glfwInit())
     {
-        std::cerr << "Failed to initialize GLFW\n";
+        std::cerr << "Failed to initialize GLFW.\n";
         return -1;
     }
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-    // --------------------------------------
-    // 2. Create Window
-    // --------------------------------------
+    glfwWindowHint(
+        GLFW_OPENGL_PROFILE,
+        GLFW_OPENGL_CORE_PROFILE);
 
     GLFWwindow* window = glfwCreateWindow(
         WIDTH,
         HEIGHT,
-        "Melee Player - Tasks 2.1 to 2.10",
+        "Game World - Member 4 Progression & Economy",
         nullptr,
-        nullptr
-    );
+        nullptr);
 
-    if (window == nullptr)
+    if (!window)
     {
-        std::cerr << "Failed to create GLFW window\n";
+        std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
         return -1;
     }
@@ -194,13 +288,12 @@ int main()
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 
-    // --------------------------------------
-    // 3. Initialize GLAD
-    // --------------------------------------
-
-    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+    // 2. Initialize GLAD.
+    if (!gladLoadGLLoader(
+        reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
     {
-        std::cerr << "Failed to initialize GLAD\n";
+        std::cerr << "Failed to initialize GLAD.\n";
+
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
@@ -208,123 +301,261 @@ int main()
 
     glViewport(0, 0, WIDTH, HEIGHT);
 
-    // Initialize Member 4 UI Renderer
-    initUIRenderer();
+    // 3. Initialize the world shader.
+    GLuint worldShaderProgram = createWorldShaderProgram();
 
-    // --------------------------------------
-    // 4. Initialize Player Graphics
-    // --------------------------------------
-
-    if (!initializePlayerGraphics())
+    if (worldShaderProgram == 0)
     {
-        std::cerr << "Failed to initialize player graphics\n";
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
     }
 
-    // --------------------------------------
-    // 5. Register Keyboard Callback
-    // --------------------------------------
+    GLint colorLocation =
+        glGetUniformLocation(worldShaderProgram, "uColor");
 
+    // 4. Create the world VAO and VBO.
+    GLuint worldVAO;
+    GLuint worldVBO;
+
+    glGenVertexArrays(1, &worldVAO);
+    glGenBuffers(1, &worldVBO);
+
+    glBindVertexArray(worldVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, worldVBO);
+
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        18 * sizeof(float),
+        nullptr,
+        GL_DYNAMIC_DRAW);
+
+    glVertexAttribPointer(
+        0, 2, GL_FLOAT, GL_FALSE,
+        2 * sizeof(float), (void*)0);
+
+    glEnableVertexAttribArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+
+    // 5. Initialize player rendering.
+    if (!initializePlayerGraphics())
+    {
+        std::cerr << "Failed to initialize player graphics.\n";
+
+        glDeleteBuffers(1, &worldVBO);
+        glDeleteVertexArrays(1, &worldVAO);
+        glDeleteProgram(worldShaderProgram);
+
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
+    // Keyboard controls are handled by player.cpp.
     glfwSetKeyCallback(window, keyCallback);
 
-    // --------------------------------------
-    // 6. Spawn Test Players
-    // --------------------------------------
+    // World colors.
+    const float backgroundR = 0.08f;
+    const float backgroundG = 0.10f;
+    const float backgroundB = 0.14f;
 
-    spawnMelee(0);
-    spawnMelee(1);
-    spawnMelee(2);
+    const float laneR = 0.20f;
+    const float laneG = 0.25f;
+    const float laneB = 0.30f;
 
-    // --------------------------------------
-    // 8. Display Controls
-    // --------------------------------------
+    const float hoverR = 0.35f;
+    const float hoverG = 0.45f;
+    const float hoverB = 0.55f;
 
-    std::cout << "============================\n";
-    std::cout << "   MELEE PLAYER TEST GAME   \n";
-    std::cout << "============================\n";
+    const float selectedR = 0.20f;
+    const float selectedG = 0.50f;
+    const float selectedB = 0.35f;
 
-    std::cout << "1 / 2 / 3 : Select lane\n";
-    std::cout << "SPACE     : Spawn Melee Player\n";
-    std::cout << "E         : Spawn Test Enemy\n";
-    std::cout << "W / UP    : Jump\n";
-    std::cout << "S / DOWN  : Duck\n";
-    std::cout << "ESC       : Exit\n";
-
-    // --------------------------------------
-    // 9. Delta Time
-    // --------------------------------------
-
-    float previous = (float)glfwGetTime();
+    int hoveredLane = -1;
+    int hoveredCard = -1;
     bool leftMouseWasDown = false;
 
-    // --------------------------------------
-    // 10. Main Game Loop
-    // --------------------------------------
+    double previousTime = glfwGetTime();
 
+    std::cout << "Controls:\n"
+        << "  Mouse click on Card: select troop type\n"
+        << "  Mouse click on Lane: place selected troop or toggle lane\n"
+        << "  1, 2, 3: choose a keyboard lane\n"
+        << "  SPACE: spawn a Melee player\n"
+        << "  W / UP: jump\n"
+        << "  S / DOWN: duck\n"
+        << "  ESC: exit\n";
+
+    // 6. Main game loop.
     while (!glfwWindowShouldClose(window))
     {
-        float now = (float)glfwGetTime();
-        float dt = now - previous;
-        previous = now;
+        double currentTime = glfwGetTime();
+
+        float dt = static_cast<float>(currentTime - previousTime);
+        previousTime = currentTime;
 
         glfwPollEvents();
 
-        // Member 4 Mouse Card Detection
-        double mouseX, mouseY;
-        glfwGetCursorPos(window, &mouseX, &mouseY);
-        int windowWidth, windowHeight;
-        glfwGetWindowSize(window, &windowWidth, &windowHeight);
+        // Get mouse position in normalized device coordinates.
+        double mouseX;
+        double mouseY;
 
-        int hoveredCardIndex = -1;
-        if (windowWidth > 0 && windowHeight > 0) {
-            float mouseNdcX = 2.0f * float(mouseX) / windowWidth - 1.0f;
-            float mouseNdcY = 1.0f - 2.0f * float(mouseY) / windowHeight;
+        getMouseNDC(window, mouseX, mouseY);
 
-            for (int i = 0; i < 3; i++) {
-                if (gameProgression.isCardUnlocked(gameProgression.cards[i].type)) {
-                    if (mouseNdcX >= gameProgression.cards[i].xLeft && mouseNdcX <= gameProgression.cards[i].xRight &&
-                        mouseNdcY >= gameProgression.cards[i].yBottom && mouseNdcY <= gameProgression.cards[i].yTop) {
-                        hoveredCardIndex = i;
-                        break;
-                    }
+        // 1. Check UI Card Hover (Section 4.2: ignore locked cards)
+        hoveredCard = -1;
+        for (int i = 0; i < 3; i++) {
+            if (gameProgression.isCardUnlocked(gameProgression.cards[i].type)) {
+                if (mouseX >= gameProgression.cards[i].xLeft && mouseX <= gameProgression.cards[i].xRight &&
+                    mouseY >= gameProgression.cards[i].yBottom && mouseY <= gameProgression.cards[i].yTop) {
+                    hoveredCard = i;
+                    break;
                 }
             }
         }
 
-        bool leftMouseDown = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
-        if (leftMouseDown && !leftMouseWasDown) {
-            if (hoveredCardIndex != -1) {
-                gameProgression.currentSelectedCard = gameProgression.cards[hoveredCardIndex].type;
+        // 2. Find the lane under the cursor (only if not hovering over cards)
+        hoveredLane = -1;
+        if (hoveredCard == -1) {
+            for (int i = 0; i < LANES; ++i)
+            {
+                if (mouseX >= lanes[i].xStart &&
+                    mouseX <= lanes[i].xEnd &&
+                    mouseY >= lanes[i].yBottom &&
+                    mouseY <= lanes[i].yTop)
+                {
+                    hoveredLane = i;
+                    break;
+                }
             }
         }
+
+        // Handle Mouse Clicks for Card Selection & Troop Placement
+        bool leftMouseDown =
+            glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT)
+            == GLFW_PRESS;
+
+        if (leftMouseDown && !leftMouseWasDown)
+        {
+            if (hoveredCard != -1) {
+                // Clicked Card -> Select Troop Card
+                gameProgression.currentSelectedCard = gameProgression.cards[hoveredCard].type;
+            }
+            else if (hoveredLane != -1) {
+                // Clicked Lane -> Try to buy & place selected troop
+                if (gameProgression.currentSelectedCard != SelectedCard::NONE) {
+                    SelectedCard cardToSpawn = gameProgression.currentSelectedCard;
+
+                    if (gameProgression.tryPlacePlayer(cardToSpawn, hoveredLane)) {
+                        // SPAWN TROOP ENTITY IN PLAYER SYSTEM
+                        if (cardToSpawn == SelectedCard::MELEE) {
+                            spawnMelee(hoveredLane); // Task 2.3: Spawn Melee troop on clicked lane!
+                        }
+
+                        lanes[hoveredLane].isSelected = true;
+                        gameProgression.currentSelectedCard = SelectedCard::NONE; // Clear active selection
+                    }
+                }
+                else {
+                    // Toggle lane selection if no card is active
+                    lanes[hoveredLane].isSelected = !lanes[hoveredLane].isSelected;
+                }
+            }
+        }
+
         leftMouseWasDown = leftMouseDown;
 
-        glClearColor(0.10f, 0.10f, 0.15f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-
-        // Update player and enemy logic
+        // Update player positions and movement states.
         update(dt);
 
-        // Draw lanes, players, and enemies
+        // Clear the screen.
+        glClearColor(
+            backgroundR,
+            backgroundG,
+            backgroundB,
+            1.0f);
+
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        // Draw the background.
+        drawRect(
+            worldShaderProgram, worldVAO, worldVBO, colorLocation,
+            -1.0f, -1.0f, 1.0f, 1.0f,
+            backgroundR, backgroundG, backgroundB);
+
+        // Draw lanes and show hover/selection states.
+        for (int i = 0; i < LANES; ++i)
+        {
+            float r = laneR;
+            float g = laneG;
+            float b = laneB;
+
+            if (i == hoveredLane)
+            {
+                r = hoverR;
+                g = hoverG;
+                b = hoverB;
+            }
+
+            // Selected color takes priority over hover color.
+            if (lanes[i].isSelected)
+            {
+                r = selectedR;
+                g = selectedG;
+                b = selectedB;
+            }
+
+            drawRect(
+                worldShaderProgram, worldVAO, worldVBO, colorLocation,
+                lanes[i].xStart,
+                lanes[i].yBottom,
+                lanes[i].xEnd,
+                lanes[i].yTop,
+                r, g, b);
+
+            // Small marker on the left side of selected lanes.
+            if (lanes[i].isSelected)
+            {
+                drawRect(
+                    worldShaderProgram, worldVAO, worldVBO, colorLocation,
+                    lanes[i].xStart,
+                    lanes[i].yBottom,
+                    lanes[i].xStart + 0.025f,
+                    lanes[i].yTop,
+                    0.95f, 0.65f, 0.20f);
+            }
+        }
+
+        // Draw the player's home-base boundary.
+        drawRect(
+            worldShaderProgram, worldVAO, worldVBO, colorLocation,
+            -0.90f, -0.85f, -0.86f, 0.85f,
+            0.20f, 0.65f, 0.95f);
+
+        // Draw the opposite boundary.
+        drawRect(
+            worldShaderProgram, worldVAO, worldVBO, colorLocation,
+            0.84f, -0.85f, 0.88f, 0.85f,
+            0.90f, 0.35f, 0.25f);
+
+        // Draw players on top of the world.
         render();
 
-        // Render Member 4 UI Cards & Coin Counter
-        renderMember4UI(hoveredCardIndex);
+        // Member 4: Render Player Cards UI & Coin Balance Display
+        renderMember4UI(worldShaderProgram, worldVAO, worldVBO, colorLocation, hoveredCard);
 
         glfwSwapBuffers(window);
     }
 
-    // --------------------------------------
-    // 11. Cleanup
-    // --------------------------------------
-
-    glDeleteVertexArrays(1, &uiVAO);
-    glDeleteBuffers(1, &uiVBO);
-    glDeleteProgram(uiShaderProgram);
-
+    // 7. Clean up graphics resources while the context still exists.
     cleanupPlayerGraphics();
+
+    glDeleteBuffers(1, &worldVBO);
+    glDeleteVertexArrays(1, &worldVAO);
+    glDeleteProgram(worldShaderProgram);
+
     glfwDestroyWindow(window);
     glfwTerminate();
 

@@ -1,24 +1,19 @@
+
 #pragma once
+
+#include "lane.h"
 
 #include <glm/glm.hpp>
 #include <vector>
 
-// Game dimensions
-constexpr int WIDTH = 1000;
-constexpr int HEIGHT = 650;
-
-constexpr int LANES = 3;
-constexpr float LEFT = -0.82f;
-constexpr float RIGHT = 0.90f;
-
-// Task 2.1: Player types
+// Player types
 enum class PlayerType {
     Melee,
     Ranged,
     Defense
 };
 
-// Task 2.2: Player states
+// Player states
 enum class PlayerState {
     Moving,
     Attacking,
@@ -27,7 +22,7 @@ enum class PlayerState {
     Dead
 };
 
-// Tasks 2.1-2.2: Common player attributes
+// Player data
 struct Player {
     int id;
     PlayerType type;
@@ -42,27 +37,17 @@ struct Player {
     float actionTimer = 0.0f;
 };
 
-// Temporary enemy model until Member 3's system
-struct Enemy {
-    int id;
-    int lane;
-    glm::vec2 position;
-    int health;
-    float speed;
-    bool alive = true;
-};
-
-// Shared game objects
+// Shared player data
 extern std::vector<Player> players;
-extern std::vector<Enemy> enemies;
+
+// Currently keyboard-selected lane (0, 1, or 2)
 extern int selectedLane;
 
-// Game logic
-float laneY(int lane);
+// Player logic
 void spawnMelee(int lane);
 void update(float dt);
 
-// Graphics
+// Player graphics
 bool initializePlayerGraphics();
 void render();
 void cleanupPlayerGraphics();
