@@ -8,6 +8,13 @@
 #include "player.h"
 #include "ProgressionManager.h" // Member 4 Progression & Economy Class
 
+// Member 3 enemy module (separate GLM renderer and combat logic).
+#include "Enemy.h"
+#include "EnemyRender.h"
+#include <algorithm>
+#include <cstdlib>
+#include <ctime>
+
 // --- Global Instance of Member 4 State Manager ---
 ProgressionManager gameProgression;
 
@@ -353,6 +360,31 @@ int main()
         return -1;
     }
 
+    // MEMBER 3: Initialize separate enemy renderer without modifying
+    // Member 1 world shader or Member 2 player shader.
+    if (!EnemyGraphics::initialize()) {
+        std::cerr << "Failed to initialize enemy graphics.\n";
+        cleanupPlayerGraphics();
+        glDeleteBuffers(1, &worldVBO);
+        glDeleteVertexArrays(1, &worldVAO);
+        glDeleteProgram(worldShaderProgram);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
+    std::vector<Enemy> enemies;
+    std::vector<EnemyProjectile> enemyProjectiles;
+    std::vector<EnemyDeathEvent> enemyDeaths;
+    int nextEnemyId = 1;
+
+    // Three visible startup enemies; lanes 0, 1, 2 match Members 1 and 2.
+    enemies.push_back(createEasyEnemy(nextEnemyId++, 0, 0.72f, enemyLaneY(0)));
+    enemies.push_back(createMediumEnemy(nextEnemyId++, 1, 0.72f, enemyLaneY(1)));
+    enemies.push_back(createHardEnemy(nextEnemyId++, 2, 0.72f, enemyLaneY(2)));
+    // Member 4 may later spawn: enemies.push_back(spawnEnemy(EnemyType::Easy, nextEnemyId++));
+
     // Keyboard controls are handled by player.cpp.
     glfwSetKeyCallback(window, keyCallback);
 
@@ -467,8 +499,22 @@ int main()
 
         leftMouseWasDown = leftMouseDown;
 
+        // MEMBER 3: Mark existing encounters before both systems move.
+        prepareEnemyEncounters(enemies);
+
         // Update player positions and movement states.
         update(dt);
+
+        // MEMBER 3: GLM movement, projectiles, and automatic player combat.
+        const float enemyDt = std::clamp(dt, 0.0f, 0.05f);
+        updateEnemies(enemies, enemyProjectiles, enemyDt);
+        updateEnemyProjectiles(enemyProjectiles, enemyDt);
+        resolveEnemyPlayerCombat(enemies, enemyProjectiles, enemyDt);
+        enemyDeaths.clear();
+        removeDeadEnemies(enemies, enemyDeaths);
+        // Enemy death events are available here for Member 4's future
+        // collectible/wave system; no coin rewards are invented here.
+
 
         // Clear the screen.
         glClearColor(
@@ -543,6 +589,12 @@ int main()
         // Draw players on top of the world.
         render();
 
+        // MEMBER 3: Draw enemies and projectiles using their own GLM shader.
+        for (const Enemy& enemy : enemies)
+            EnemyGraphics::drawEnemy(enemy);
+        for (const EnemyProjectile& projectile : enemyProjectiles)
+            EnemyGraphics::drawProjectile(projectile);
+
         // Member 4: Render Player Cards UI & Coin Balance Display
         renderMember4UI(worldShaderProgram, worldVAO, worldVBO, colorLocation, hoveredCard);
 
@@ -550,6 +602,7 @@ int main()
     }
 
     // 7. Clean up graphics resources while the context still exists.
+    EnemyGraphics::cleanup();
     cleanupPlayerGraphics();
 
     glDeleteBuffers(1, &worldVBO);
