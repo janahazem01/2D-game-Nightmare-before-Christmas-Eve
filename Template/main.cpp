@@ -1,204 +1,164 @@
-#include <glad/glad.h>   
+#include "player.h"
+
+#include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include <cmath>  
-
-#include <glm/glm.hpp>                  
-#include <glm/gtc/matrix_transform.hpp> 
-#include <glm/gtc/type_ptr.hpp>         
-
-int g_screenWidth = 800;
-int g_screenHeight = 600;
-
-const char* vertexShaderSource = R"(
-#version 430 core
-
-layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 aColor;
-
-out vec3 vColor;
-
-uniform mat4 u_Transform;
-
-void main()
-{
-    gl_Position = u_Transform * vec4(aPos, 1.0);
-    vColor = aColor;
-}
-)";
-
-const char* fragmentShaderSource = R"(
-#version 430 core
-
-in vec3 vColor;
-
-out vec4 FragColor;
-
-uniform vec4 u_Tint;
-
-void main()
-{
-    //FragColor = vec4(vColor, 1.0);
-    FragColor = vec4(vColor, 1.0) * u_Tint;
-}
-)";
-
-GLuint compileShader(GLenum type, const char* source)
-{
-    GLuint shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, nullptr);
-    glCompileShader(shader);
-
-    int success;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        char infoLog[512];
-        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
-        std::cerr << "Shader compile error ("
-            << (type == GL_VERTEX_SHADER ? "vertex" : "fragment")
-            << "):\n" << infoLog << std::endl;
-    }
-    return shader;
-}
-
 
 int main()
 {
-    if (!glfwInit()) return -1;
+    // --------------------------------------
+    // 1. Initialize GLFW
+    // --------------------------------------
 
+    if (!glfwInit())
+    {
+        std::cerr << "Failed to initialize GLFW\n";
+        return -1;
+    }
+
+    // Use OpenGL 4.3 Core Profile
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(g_screenWidth, g_screenHeight, "Triangle", nullptr, nullptr);
-    if (!window) {
-        std::cerr << "Failed to create window\n";
+    // --------------------------------------
+    // 2. Create Window
+    // --------------------------------------
+
+    GLFWwindow* window = glfwCreateWindow(
+        WIDTH,
+        HEIGHT,
+        "Melee Player - Tasks 2.1 to 2.10",
+        nullptr,
+        nullptr
+    );
+
+    if (window == nullptr)
+    {
+        std::cerr << "Failed to create GLFW window\n";
         glfwTerminate();
         return -1;
     }
+
     glfwMakeContextCurrent(window);
+
+    // Enable VSync
     glfwSwapInterval(1);
 
-    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-        std::cerr << "Failed to init GLAD\n";
+    // --------------------------------------
+    // 3. Initialize GLAD
+    // --------------------------------------
+
+    if (!gladLoadGLLoader(
+        (GLADloadproc)glfwGetProcAddress))
+    {
+        std::cerr << "Failed to initialize GLAD\n";
+
+        glfwDestroyWindow(window);
+        glfwTerminate();
+
         return -1;
     }
 
-    glViewport(0, 0, g_screenWidth, g_screenHeight);
+    // Set viewport
+    glViewport(0, 0, WIDTH, HEIGHT);
 
-    GLuint vertexShader = compileShader(GL_VERTEX_SHADER, vertexShaderSource);
-    GLuint fragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
+    // --------------------------------------
+    // 4. Initialize Player Graphics
+    // --------------------------------------
 
-    GLuint shaderProgram = glCreateProgram();
-    glAttachShader(shaderProgram, vertexShader);
-    glAttachShader(shaderProgram, fragmentShader);
-    glLinkProgram(shaderProgram);
+    if (!initializePlayerGraphics())
+    {
+        std::cerr
+            << "Failed to initialize player graphics\n";
 
-    int success;
-    glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
-    if (!success) {
-        char infoLog[512];
-        glGetProgramInfoLog(shaderProgram, 512, nullptr, infoLog);
-        std::cerr << "Shader link error:\n" << infoLog << std::endl;
+        glfwDestroyWindow(window);
+        glfwTerminate();
+
+        return -1;
     }
 
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
+    // --------------------------------------
+    // 5. Register Keyboard Callback
+    // --------------------------------------
 
+    glfwSetKeyCallback(window, keyCallback);
 
-    float vertices[] = {
-        // positions (NDC)      // colours (RGB)
-        -0.5f, -0.5f, 0.0f,     1.0f, 0.0f, 0.0f,   // bottom left  - red
-         0.5f, -0.5f, 0.0f,     0.0f, 1.0f, 0.0f,   // bottom right - green
-         0.0f,  0.5f, 0.0f,     0.0f, 0.0f, 1.0f    // top          - blue
-    };
+    // --------------------------------------
+    // 6. Spawn Test Players
+    // --------------------------------------
 
-    GLuint VAO, VBO;
-    glGenVertexArrays(1, &VAO); // VAO remembers HOW to read the buffer
-    glGenBuffers(1, &VBO);      // VBO is the raw vertex bytes stored on the GPU
+    spawnMelee(0);
+    spawnMelee(1);
+    spawnMelee(2);
 
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+   
+    // --------------------------------------
+    // 8. Display Controls
+    // --------------------------------------
 
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    std::cout << "============================\n";
+    std::cout << "   MELEE PLAYER TEST GAME   \n";
+    std::cout << "============================\n";
 
-    // Attribute 0 = position: 3 floats, starting at byte 0 of each vertex,
-    // and the next vertex begins 6 floats later (the stride).
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);   // vertex attributes are DISABLED by default
+    std::cout << "1 / 2 / 3 : Select lane\n";
+    std::cout << "SPACE     : Spawn Melee Player\n";
+    std::cout << "E         : Spawn Test Enemy\n";
+    std::cout << "W / UP    : Jump\n";
+    std::cout << "S / DOWN  : Duck\n";
+    std::cout << "ESC       : Exit\n";
 
-    // Attribute 1 = colour: 3 floats, starting 3 floats (12 bytes) into each vertex, same stride.
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
+    // --------------------------------------
+    // 9. Delta Time
+    // --------------------------------------
 
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    float previous = (float)glfwGetTime();
 
-    GLint locTransform = glGetUniformLocation(shaderProgram, "u_Transform");
-    GLint locTint = glGetUniformLocation(shaderProgram, "u_Tint");
-
-    float deltaTime = 0.0f;
-    float lastFrame = 0.0f;
-    float angle = 0.0f;
-
+    // --------------------------------------
+    // 10. Main Game Loop
+    // --------------------------------------
 
     while (!glfwWindowShouldClose(window))
     {
+        // Calculate delta time
+        float now = (float)glfwGetTime();
 
-        float currentFrame = (float)glfwGetTime();
-        deltaTime = currentFrame - lastFrame;
-        lastFrame = currentFrame;
+        float dt = now - previous;
 
-        float t = currentFrame;
-        float offsetX = sin(t) * 0.5f;
-        float pulse = 0.75f + 0.25f * sin(t * 2.0f);
+        previous = now;
 
+        // Process keyboard and window events
+        glfwPollEvents();
 
-        glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
+        // Clear previous frame
+        glClearColor(
+            0.10f,
+            0.10f,
+            0.15f,
+            1.0f
+        );
+
         glClear(GL_COLOR_BUFFER_BIT);
 
-        glUseProgram(shaderProgram);
+        // Update player and enemy logic
+        update(dt);
 
+        // Draw lanes, players, and enemies
+        render();
 
-        glm::mat4 transform = glm::mat4(1.0f);
-
-        /*float aspect = (float)g_screenWidth / (float)g_screenHeight;
-        transform = glm::scale(transform, glm::vec3(1.0f / aspect, 1.0f, 1.0f));*/
-
-        //transform = glm::translate(transform, glm::vec3(offsetX, 0.0f, 0.0f));
-        //transform = glm::rotate(transform, glm::radians(45.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-        //transform = glm::scale(transform, glm::vec3(pulse, pulse, 1.0f));
-
-
-
-        //send the matrix to the uniform inside the VERTEX shader
-        glUniformMatrix4fv(locTransform, 1, GL_FALSE, glm::value_ptr(transform));
-        //   locTransform     = the cached location of "u_Transform"
-        //   1                = we are sending one matrix
-        //   GL_FALSE         = do not transpose it (GLM already stores it
-        //                      column-major, which is what OpenGL expects)
-        //   glm::value_ptr() = the address of the first of the 16 floats
-
-
-        float r = sin(t) * 0.5f + 0.5f;
-        float g = sin(t + 2.094f) * 0.5f + 0.5f;
-        float b = sin(t + 4.188f) * 0.5f + 0.5f;
-
-        //send the matrix to the uniform inside the FRAGMENT shader
-        glUniform4f(locTint, r, g, b, 1.0f);
-
-        glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
-
-
+        // Display completed frame
         glfwSwapBuffers(window);
-        glfwPollEvents();
     }
 
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-    glDeleteProgram(shaderProgram);
+    // --------------------------------------
+    // 11. Cleanup
+    // --------------------------------------
+
+    cleanupPlayerGraphics();
+
+    glfwDestroyWindow(window);
 
     glfwTerminate();
+
     return 0;
 }
