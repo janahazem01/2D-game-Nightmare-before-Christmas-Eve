@@ -502,6 +502,8 @@ int main()
         // MEMBER 3: Mark existing encounters before both systems move.
         prepareEnemyEncounters(enemies);
 
+
+        updatePlayerMeleeAttacks(enemies, dt);
         // Update player positions and movement states.
         update(dt);
 

@@ -71,6 +71,9 @@
 #include <glm/glm.hpp>
 #include <vector>
 
+struct Enemy;
+void updatePlayerMeleeAttacks(std::vector<Enemy>& enemies, float dt);
+
 // Player types
 enum class PlayerType {
     Melee,
