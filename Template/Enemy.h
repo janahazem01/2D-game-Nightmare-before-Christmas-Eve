@@ -27,6 +27,7 @@ struct EnemyProjectile {
     int lane = 0;
     glm::vec2 position{ 0.0f, 0.0f };
     glm::vec2 velocity{ -0.34f, 0.0f };
+    glm::vec2 previousPosition{ 0.0f, 0.0f };
     int damage = 1;
     bool highAttack = true;
     bool active = true;

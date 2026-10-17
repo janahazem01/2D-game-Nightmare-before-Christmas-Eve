@@ -105,6 +105,7 @@ void updateEnemies(std::vector<Enemy>& enemies,
         p.highAttack = e.type == EnemyType::Easy;
         p.position = e.position + glm::vec2(-0.09f, p.highAttack ? 0.065f : -0.055f);
         p.velocity = glm::vec2(-0.34f, 0.0f);
+        p.previousPosition = p.position;
         p.damage = e.damage;
         projectiles.push_back(p);
     }
@@ -113,6 +114,7 @@ void updateEnemies(std::vector<Enemy>& enemies,
 void updateEnemyProjectiles(std::vector<EnemyProjectile>& projectiles, float dt) {
     for (EnemyProjectile& p : projectiles) {
         if (!p.active) continue;
+        p.previousPosition = p.position;
         p.position += p.velocity * dt;
         if (p.position.x < -0.90f) p.active = false;
     }
@@ -175,7 +177,13 @@ void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies,
         if (!projectile.active) continue;
         for (Player& p : players) {
             if (!living(p) || p.lane != projectile.lane) continue;
-            if (std::abs(p.position.x - projectile.position.x) > PROJECTILE_HIT_DISTANCE)
+            // Swept horizontal collision: also catches shots that cross a player
+            // between frames, rather than testing only the projectile endpoint.
+            const float left = std::min(projectile.previousPosition.x, projectile.position.x)
+                - PROJECTILE_HIT_DISTANCE;
+            const float right = std::max(projectile.previousPosition.x, projectile.position.x)
+                + PROJECTILE_HIT_DISTANCE;
+            if (p.position.x < left || p.position.x > right)
                 continue;
             const bool avoided = projectile.highAttack
                 ? p.state == PlayerState::Ducking
