@@ -1,15 +1,14 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-
 #include <iostream>
 #include <string>
-
 #include "lane.h"
 #include "player.h"
 #include "Collectible.h"
 #include "WaveManager.h"
 #include "ProgressionManager.h" // Member 4 Progression & Economy Class
-
+#include "input.h"
+#include "placement.h"
 // Member 3 enemy module (separate GLM renderer and combat logic).
 #include "Enemy.h"
 #include "EnemyRender.h"
@@ -245,26 +244,6 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLo
     drawNumber(shaderProgram, VAO, VBO, colorLocation, gameProgression.currentCoins, 0.70f, 0.83f, 0.035f, 0.08f, 1.00f, 0.84f, 0.00f);
 }
 
-// Convert mouse position into OpenGL's normalized device coordinates.
-void getMouseNDC(
-    GLFWwindow* window,
-    double& mouseX,
-    double& mouseY)
-{
-    double pixelX;
-    double pixelY;
-
-    glfwGetCursorPos(window, &pixelX, &pixelY);
-
-    int windowWidth;
-    int windowHeight;
-
-    glfwGetWindowSize(window, &windowWidth, &windowHeight);
-
-    mouseX = (2.0 * pixelX / windowWidth) - 1.0;
-    mouseY = 1.0 - (2.0 * pixelY / windowHeight);
-}
-
 int main()
 {
     // 1. Initialize GLFW.
@@ -279,6 +258,7 @@ int main()
     glfwWindowHint(
         GLFW_OPENGL_PROFILE,
         GLFW_OPENGL_CORE_PROFILE);
+    //glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
     GLFWwindow* window = glfwCreateWindow(
         WIDTH,
@@ -308,7 +288,12 @@ int main()
         return -1;
     }
 
-    glViewport(0, 0, WIDTH, HEIGHT);
+    //glViewport(0, 0, WIDTH, HEIGHT);
+    int fbW, fbH;
+    glfwGetFramebufferSize(window, &fbW, &fbH);
+    applyViewport(fbW, fbH);
+    glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
+    glfwSetMouseButtonCallback(window, mouseButtonCallback);
 
     // 3. Initialize the world shader.
     GLuint worldShaderProgram = createWorldShaderProgram();
@@ -403,20 +388,27 @@ int main()
     const float selectedG = 0.50f;
     const float selectedB = 0.35f;
 
-    int hoveredLane = -1;
+    //int hoveredLane = -1;
     int hoveredCard = -1;
-    bool leftMouseWasDown = false;
+    //bool leftMouseWasDown = false;
     bool restartKeyWasDown = false;
 
     double previousTime = glfwGetTime();
 
-    std::cout << "Controls:\n"
+    /*std::cout << "Controls:\n"
         << "  Mouse click on Card: select troop type\n"
         << "  Mouse click on Lane: place selected troop or toggle lane\n"
         << "  1, 2, 3: choose a keyboard lane\n"
         << "  SPACE: spawn a Melee player\n"
         << "  W / UP: jump\n"
         << "  S / DOWN: duck\n"
+        << "  R: restart after win or loss\n"
+        << "  ESC: exit\n";*/
+    std::cout << "Controls:\n"
+        << "  Click a lane: select / deselect it (several allowed)\n"
+        << "  Click an unlocked card: place that troop in every selected lane\n"
+        << "  W / UP: jump (selected lanes)\n"
+        << "  S / DOWN: duck (selected lanes)\n"
         << "  R: restart after win or loss\n"
         << "  ESC: exit\n";
 
@@ -442,8 +434,9 @@ int main()
             enemyDeaths.clear();
             waveManager.reset();
             nextEnemyId = 1;
-            for (int i = 0; i < LANES; ++i)
-                lanes[i].isSelected = false;
+            //for (int i = 0; i < LANES; ++i)
+                //lanes[i].isSelected = false;
+            clearLaneSelection();
         }
         restartKeyWasDown = restartKeyDown;
 
@@ -466,7 +459,7 @@ int main()
         }
 
         // 2. Find the lane under the cursor (only if not hovering over cards)
-        hoveredLane = -1;
+        /*hoveredLane = -1;
         if (hoveredCard == -1) {
             for (int i = 0; i < LANES; ++i)
             {
@@ -480,14 +473,17 @@ int main()
                 }
             }
         }
-
-        // Handle Mouse Clicks for Card Selection & Troop Placement
+        */
+        if (hoveredCard == -1)
+            updateHoveredLane(mouseX, mouseY);
+        else
+            hoveredLane = -1;
+        /*Handle Mouse Clicks for Card Selection& Troop Placement
         bool leftMouseDown =
             glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT)
             == GLFW_PRESS;
-
-        if (leftMouseDown && !leftMouseWasDown &&
-            gameProgression.currentState == GameState::PLAYING)
+        bool clicked = consumeLeftClick();
+        if (clicked && gameProgression.currentState == GameState::PLAYING)
         {
             if (hoveredCard != -1) {
                 // Clicked Card -> Select Troop Card
@@ -513,12 +509,29 @@ int main()
                 }
                 else {
                     // Toggle lane selection if no card is active
-                    lanes[hoveredLane].isSelected = !lanes[hoveredLane].isSelected;
+                    //lanes[hoveredLane].isSelected = !lanes[hoveredLane].isSelected;
+                    toggleLane(hoveredLane);
                 }
+            }
+        }*/
+        // Handle Mouse Clicks for Card Selection & Troop Placement
+        bool clicked = consumeLeftClick();      // always consume so old clicks don't pile up
+
+        if (clicked && gameProgression.currentState == GameState::PLAYING)
+        {
+            if (hoveredCard != -1)
+            {
+                // Click on an unlocked card: buy + place in every selected lane
+                placePlayersInSelectedLanes(gameProgression,
+                    gameProgression.cards[hoveredCard].type);
+            }
+            else if (hoveredLane != -1)
+            {
+                toggleLane(hoveredLane);        // Tasks 1.8, 1.9, 1.10
             }
         }
 
-        leftMouseWasDown = leftMouseDown;
+        //leftMouseWasDown = leftMouseDown;
 
         if (gameProgression.currentState == GameState::PLAYING)
         {
@@ -563,15 +576,10 @@ int main()
                 }
             }
         }
-
+        enforceLaneLocks(enemies);
 
         // Clear the screen.
-        glClearColor(
-            backgroundR,
-            backgroundG,
-            backgroundB,
-            1.0f);
-
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
         // Draw the background.
@@ -626,13 +634,15 @@ int main()
         // Draw the player's home-base boundary.
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            -0.90f, -0.85f, -0.86f, 0.85f,
+            HOME_BASE_EDGE_X - 0.04f, -0.85f, HOME_BASE_EDGE_X, 0.85f,
+            //-0.90f, -0.85f, -0.86f, 0.85f,
             0.20f, 0.65f, 0.95f);
 
         // Draw the opposite boundary.
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            0.84f, -0.85f, 0.88f, 0.85f,
+            ENEMY_ENTRY_X, -0.85f, ENEMY_ENTRY_X + 0.04f, 0.85f,
+            //0.84f, -0.85f, 0.88f, 0.85f,
             0.90f, 0.35f, 0.25f);
 
         // Draw players on top of the world.

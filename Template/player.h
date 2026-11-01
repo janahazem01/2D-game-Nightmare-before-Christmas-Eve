@@ -109,7 +109,7 @@ struct Player {
 extern std::vector<Player> players;
 
 // Currently keyboard-selected lane (0, 1, or 2)
-extern int selectedLane;
+//extern int selectedLane;
 
 // Player logic
 void spawnPlayer(PlayerType type, int lane);
