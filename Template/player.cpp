@@ -1331,7 +1331,7 @@ static void applyMovementAction(PlayerState actionState, float duration)
     }
 }
 
-void spawnMelee(int lane)
+void spawnPlayer(PlayerType type, int lane)
 {
     if (lane < 0 || lane >= LANES)
     {
@@ -1342,11 +1342,12 @@ void spawnMelee(int lane)
     Player player{};
 
     player.id = nextPlayerId++;
-    player.type = PlayerType::Melee;
+    player.type = type;
     player.lane = lane;
     player.position = glm::vec2(lanes[lane].xStart + 0.08f, laneY(lane));
-    player.health = 5;
-    player.speed = 0.19f;
+    player.health = type == PlayerType::Defense ? 7 : 5;
+    player.speed = type == PlayerType::Melee ? 0.19f :
+        type == PlayerType::Ranged ? 0.15f : 0.0f;
     player.state = PlayerState::Moving;
     player.attackTimer = 0.0f;
     player.animationTime = 0.0f;
@@ -1354,8 +1355,20 @@ void spawnMelee(int lane)
 
     players.push_back(player);
 
-    std::cout << "Spawned Melee player " << player.id
+    std::cout << "Spawned player " << player.id
         << " in lane " << lanes[lane].id << ".\n";
+}
+
+void spawnMelee(int lane)
+{
+    spawnPlayer(PlayerType::Melee, lane);
+}
+
+void resetPlayers()
+{
+    players.clear();
+    nextPlayerId = 1;
+    selectedLane = 0;
 }
 
 bool initializePlayerGraphics()
@@ -1484,9 +1497,10 @@ void update(float dt)
             }
         }
 
-        if (player.state == PlayerState::Moving ||
+        if (player.type != PlayerType::Defense &&
+            (player.state == PlayerState::Moving ||
             player.state == PlayerState::Jumping ||
-            player.state == PlayerState::Ducking)
+            player.state == PlayerState::Ducking))
         {
             player.position.x += player.speed * dt;
 

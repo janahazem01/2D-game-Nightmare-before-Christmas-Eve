@@ -34,6 +34,8 @@ public:
     GameState currentState;
     int currentCoins;
     SelectedCard currentSelectedCard;
+    bool rangedUnlocked;
+    bool defenseUnlocked;
 
     // --- Player Card UI Layout ---
     PlayerCardUI cards[3];
@@ -42,6 +44,8 @@ public:
         currentState = GameState::MAIN_MENU; // Task 4.1
         currentCoins = STARTING_COINS;      // Task 4.2 & 4.6
         currentSelectedCard = SelectedCard::NONE;
+        rangedUnlocked = false;
+        defenseUnlocked = false;
 
         // Set card positions (NDC Space top-left)
         cards[0] = { SelectedCard::MELEE,   -0.95f, -0.75f, 0.83f, 0.95f, MELEE_COST };
@@ -49,11 +53,38 @@ public:
         cards[2] = { SelectedCard::DEFENSE, -0.45f, -0.25f, 0.83f, 0.95f, DEFENSE_UNLOCK_THRESHOLD };
     }
 
+    void resetForNewGame() {
+        currentState = GameState::PLAYING;
+        currentCoins = STARTING_COINS;
+        currentSelectedCard = SelectedCard::NONE;
+        rangedUnlocked = false;
+        defenseUnlocked = false;
+    }
+
+    void finishGame(GameState result) {
+        if (currentState == GameState::PLAYING &&
+            (result == GameState::LOST || result == GameState::WIN))
+            currentState = result;
+    }
+
+    void updatePlayerAvailability() {
+        rangedUnlocked = currentCoins >= RANGED_UNLOCK_THRESHOLD;
+        defenseUnlocked = currentCoins >= DEFENSE_UNLOCK_THRESHOLD;
+    }
+
+    void addCoins(int amount) {
+        if (amount <= 0)
+            return;
+
+        currentCoins += amount;
+        updatePlayerAvailability();
+    }
+
     // --- Tasks 4.11 & 4.12: Dynamic Lock Checks ---
     bool isCardUnlocked(SelectedCard card) const {
         if (card == SelectedCard::MELEE)   return currentCoins >= MELEE_COST;
-        if (card == SelectedCard::RANGED)  return currentCoins >= RANGED_UNLOCK_THRESHOLD;
-        if (card == SelectedCard::DEFENSE) return currentCoins >= DEFENSE_UNLOCK_THRESHOLD;
+        if (card == SelectedCard::RANGED)  return rangedUnlocked;
+        if (card == SelectedCard::DEFENSE) return defenseUnlocked;
         return false;
     }
 
@@ -87,6 +118,7 @@ public:
 
         // Task 4.10: Deduct coins
         currentCoins -= cost;
+        updatePlayerAvailability();
         std::cout << "[SUCCESS] Purchased troop on Lane " << laneIndex + 1
             << " | Remaining Balance: " << currentCoins << "\n";
 

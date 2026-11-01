@@ -6,6 +6,8 @@
 
 #include "lane.h"
 #include "player.h"
+#include "Collectible.h"
+#include "WaveManager.h"
 #include "ProgressionManager.h" // Member 4 Progression & Economy Class
 
 // Member 3 enemy module (separate GLM renderer and combat logic).
@@ -374,16 +376,12 @@ int main()
     }
 
     std::srand(static_cast<unsigned>(std::time(nullptr)));
+    gameProgression.currentState = GameState::PLAYING;
     std::vector<Enemy> enemies;
     std::vector<EnemyProjectile> enemyProjectiles;
     std::vector<EnemyDeathEvent> enemyDeaths;
     int nextEnemyId = 1;
-
-    // Three visible startup enemies; lanes 0, 1, 2 match Members 1 and 2.
-    enemies.push_back(createEasyEnemy(nextEnemyId++, 0, 0.72f, enemyLaneY(0)));
-    enemies.push_back(createMediumEnemy(nextEnemyId++, 1, 0.72f, enemyLaneY(1)));
-    enemies.push_back(createHardEnemy(nextEnemyId++, 2, 0.72f, enemyLaneY(2)));
-    // Member 4 may later spawn: enemies.push_back(spawnEnemy(EnemyType::Easy, nextEnemyId++));
+    WaveManager waveManager;
 
     // Keyboard controls are handled by player.cpp.
     glfwSetKeyCallback(window, keyCallback);
@@ -408,6 +406,7 @@ int main()
     int hoveredLane = -1;
     int hoveredCard = -1;
     bool leftMouseWasDown = false;
+    bool restartKeyWasDown = false;
 
     double previousTime = glfwGetTime();
 
@@ -418,6 +417,7 @@ int main()
         << "  SPACE: spawn a Melee player\n"
         << "  W / UP: jump\n"
         << "  S / DOWN: duck\n"
+        << "  R: restart after win or loss\n"
         << "  ESC: exit\n";
 
     // 6. Main game loop.
@@ -429,6 +429,23 @@ int main()
         previousTime = currentTime;
 
         glfwPollEvents();
+
+        bool restartKeyDown = glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS;
+        if (restartKeyDown && !restartKeyWasDown &&
+            gameProgression.currentState != GameState::PLAYING)
+        {
+            gameProgression.resetForNewGame();
+            resetPlayers();
+            collectibles.clear();
+            enemies.clear();
+            enemyProjectiles.clear();
+            enemyDeaths.clear();
+            waveManager.reset();
+            nextEnemyId = 1;
+            for (int i = 0; i < LANES; ++i)
+                lanes[i].isSelected = false;
+        }
+        restartKeyWasDown = restartKeyDown;
 
         // Get mouse position in normalized device coordinates.
         double mouseX;
@@ -469,7 +486,8 @@ int main()
             glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT)
             == GLFW_PRESS;
 
-        if (leftMouseDown && !leftMouseWasDown)
+        if (leftMouseDown && !leftMouseWasDown &&
+            gameProgression.currentState == GameState::PLAYING)
         {
             if (hoveredCard != -1) {
                 // Clicked Card -> Select Troop Card
@@ -481,10 +499,13 @@ int main()
                     SelectedCard cardToSpawn = gameProgression.currentSelectedCard;
 
                     if (gameProgression.tryPlacePlayer(cardToSpawn, hoveredLane)) {
-                        // SPAWN TROOP ENTITY IN PLAYER SYSTEM
-                        if (cardToSpawn == SelectedCard::MELEE) {
-                            spawnMelee(hoveredLane); // Task 2.3: Spawn Melee troop on clicked lane!
-                        }
+                        PlayerType playerType = PlayerType::Melee;
+                        if (cardToSpawn == SelectedCard::RANGED)
+                            playerType = PlayerType::Ranged;
+                        else if (cardToSpawn == SelectedCard::DEFENSE)
+                            playerType = PlayerType::Defense;
+
+                        spawnPlayer(playerType, hoveredLane);
 
                         lanes[hoveredLane].isSelected = true;
                         gameProgression.currentSelectedCard = SelectedCard::NONE; // Clear active selection
@@ -499,23 +520,49 @@ int main()
 
         leftMouseWasDown = leftMouseDown;
 
-        // MEMBER 3: Mark existing encounters before both systems move.
-        prepareEnemyEncounters(enemies);
+        if (gameProgression.currentState == GameState::PLAYING)
+        {
+            // MEMBER 3: Mark existing encounters before both systems move.
+            prepareEnemyEncounters(enemies);
+            updatePlayerMeleeAttacks(enemies, dt);
+            update(dt);
 
+            gameProgression.addCoins(collectCollidingCollectibles(players));
+            removeCollectedCollectibles();
 
-        updatePlayerMeleeAttacks(enemies, dt);
-        // Update player positions and movement states.
-        update(dt);
+            // MEMBER 3: GLM movement, projectiles, and automatic player combat.
+            const float enemyDt = std::clamp(dt, 0.0f, 0.05f);
+            updateEnemies(enemies, enemyProjectiles, enemyDt);
 
-        // MEMBER 3: GLM movement, projectiles, and automatic player combat.
-        const float enemyDt = std::clamp(dt, 0.0f, 0.05f);
-        updateEnemies(enemies, enemyProjectiles, enemyDt);
-        updateEnemyProjectiles(enemyProjectiles, enemyDt);
-        resolveEnemyPlayerCombat(enemies, enemyProjectiles, enemyDt);
-        enemyDeaths.clear();
-        removeDeadEnemies(enemies, enemyDeaths);
-        // Enemy death events are available here for Member 4's future
-        // collectible/wave system; no coin rewards are invented here.
+            for (const Enemy& enemy : enemies)
+            {
+                if (enemyReachedHomeBase(enemy))
+                {
+                    gameProgression.finishGame(GameState::LOST);
+                    std::cout << "The home base was breached. You lose.\n";
+                    break;
+                }
+            }
+
+            if (gameProgression.currentState == GameState::PLAYING)
+            {
+                updateEnemyProjectiles(enemyProjectiles, enemyDt);
+                resolveEnemyPlayerCombat(enemies, enemyProjectiles, enemyDt);
+                enemyDeaths.clear();
+                removeDeadEnemies(enemies, enemyDeaths);
+                waveManager.recordDefeatedEnemies(enemyDeaths.size());
+
+                for (const EnemyDeathEvent& death : enemyDeaths)
+                    spawnCollectible(death.position, death.lane, COLLECTIBLE_VALUE);
+
+                waveManager.update(enemyDt, enemies, nextEnemyId);
+                if (waveManager.allWavesComplete)
+                {
+                    gameProgression.finishGame(GameState::WIN);
+                    std::cout << "All three waves defeated. You win!\n";
+                }
+            }
+        }
 
 
         // Clear the screen.
@@ -589,6 +636,20 @@ int main()
             0.90f, 0.35f, 0.25f);
 
         // Draw players on top of the world.
+        for (const Collectible& collectible : collectibles)
+        {
+            const float x = collectible.position.x;
+            const float y = collectible.position.y + 0.055f;
+            drawRect(
+                worldShaderProgram, worldVAO, worldVBO, colorLocation,
+                x - 0.025f, y - 0.025f, x + 0.025f, y + 0.025f,
+                1.0f, 0.72f, 0.08f);
+            drawRect(
+                worldShaderProgram, worldVAO, worldVBO, colorLocation,
+                x - 0.008f, y - 0.020f, x + 0.008f, y + 0.020f,
+                1.0f, 0.90f, 0.38f);
+        }
+
         render();
 
         // MEMBER 3: Draw enemies and projectiles using their own GLM shader.

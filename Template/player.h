@@ -112,7 +112,9 @@ extern std::vector<Player> players;
 extern int selectedLane;
 
 // Player logic
+void spawnPlayer(PlayerType type, int lane);
 void spawnMelee(int lane);
+void resetPlayers();
 void update(float dt);
 
 // Player graphics
