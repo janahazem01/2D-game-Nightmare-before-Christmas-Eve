@@ -8,6 +8,7 @@
 #include "player.h"
 #include "Collectible.h"
 #include "WaveManager.h"
+#include "TextRenderer.h"
 #include "ProgressionManager.h" // Member 4 Progression & Economy Class
 
 // Member 3 enemy module (separate GLM renderer and combat logic).
@@ -19,6 +20,7 @@
 
 // --- Global Instance of Member 4 State Manager ---
 ProgressionManager gameProgression;
+TextRenderer textRenderer;
 
 // World rendering shaders.
 const char* worldVertexShaderSource = R"(
@@ -160,45 +162,12 @@ void drawRect(
     glBindVertexArray(0);
 }
 
-// Helper to draw a 7-segment digit for the coin balance
-void drawDigit(
-    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
-    int digit, float x, float y, float w, float h, float r, float g, float b, float a = 1.0f)
-{
-    float t = w * 0.22f; // thickness
-
-    bool seg[10][7] = {
-        {1,1,1,0,1,1,1},{0,0,1,0,0,1,0},{1,0,1,1,1,0,1},{1,0,1,1,0,1,1},{0,1,1,1,0,1,0},
-        {1,1,0,1,0,1,1},{1,1,0,1,1,1,1},{1,0,1,0,0,1,0},{1,1,1,1,1,1,1},{1,1,1,1,0,1,1}
-    };
-
-    if (digit < 0 || digit > 9) return;
-
-    if (seg[digit][0]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h - t, x + w, y + h, r, g, b, a);
-    if (seg[digit][1]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h / 2.0f, x + t, y + h, r, g, b, a);
-    if (seg[digit][2]) drawRect(shaderProgram, VAO, VBO, colorLocation, x + w - t, y + h / 2.0f, x + w, y + h, r, g, b, a);
-    if (seg[digit][3]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h / 2.0f - t / 2.0f, x + w, y + h / 2.0f + t / 2.0f, r, g, b, a);
-    if (seg[digit][4]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y, x + t, y + h / 2.0f, r, g, b, a);
-    if (seg[digit][5]) drawRect(shaderProgram, VAO, VBO, colorLocation, x + w - t, y, x + w, y + h / 2.0f, r, g, b, a);
-    if (seg[digit][6]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y, x + w, y + t, r, g, b, a);
-}
-
-// Helper to draw multi-digit numbers
-void drawNumber(
-    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
-    int number, float startX, float startY, float digitW, float digitH, float r, float g, float b, float a = 1.0f)
-{
-    std::string str = std::to_string(number);
-    float offset = 0.0f;
-    for (char c : str) {
-        drawDigit(shaderProgram, VAO, VBO, colorLocation, c - '0', startX + offset, startY, digitW, digitH, r, g, b, a);
-        offset += digitW + 0.015f;
-    }
-}
-
 // Member 4: Render Cards UI & Coin Balance Display
-void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, int hoveredCardIndex)
+void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
+    GLint colorLocation, int hoveredCardIndex, int currentWave)
 {
+    const char* cardLabels[3] = { "MELEE", "RANGED", "DEFENSE" };
+
     // Draw Cards
     for (int i = 0; i < 3; i++) {
         bool unlocked = gameProgression.isCardUnlocked(gameProgression.cards[i].type);
@@ -224,25 +193,43 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLo
             gameProgression.cards[i].xRight, gameProgression.cards[i].yTop,
             r, g, b);
 
-        // Draw Troop Icons inside cards
-        float cx = (gameProgression.cards[i].xLeft + gameProgression.cards[i].xRight) / 2.0f;
-        float cy = (gameProgression.cards[i].yBottom + gameProgression.cards[i].yTop) / 2.0f;
-
-        if (i == 0) { // Sword Icon (Melee)
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.015f, cy - 0.04f, cx + 0.015f, cy + 0.04f, 1.0f, 1.0f, 1.0f);
-        }
-        else if (i == 1) { // Arrow Icon (Ranged)
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.04f, cy - 0.01f, cx + 0.04f, cy + 0.01f, 1.0f, 1.0f, 1.0f);
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx + 0.02f, cy - 0.025f, cx + 0.04f, cy + 0.025f, 1.0f, 1.0f, 1.0f);
-        }
-        else if (i == 2) { // Shield Icon (Defense)
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.04f, cy - 0.03f, cx + 0.04f, cy + 0.03f, 1.0f, 1.0f, 1.0f);
-        }
+        const float labelX = (gameProgression.cards[i].xLeft + 1.0f) * WIDTH * 0.5f + 8.0f;
+        const float labelY = (gameProgression.cards[i].yBottom + 1.0f) * HEIGHT * 0.5f + 5.0f;
+        const glm::vec3 labelColor = unlocked
+            ? glm::vec3(1.0f, 1.0f, 1.0f)
+            : glm::vec3(0.60f, 0.60f, 0.60f);
+        textRenderer.renderText(cardLabels[i], labelX, labelY, 0.29f, labelColor);
     }
 
-    // Draw Coin Counter (Gold square + Digital balance)
-    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.60f, 0.83f, 0.66f, 0.91f, 1.00f, 0.84f, 0.00f);
-    drawNumber(shaderProgram, VAO, VBO, colorLocation, gameProgression.currentCoins, 0.70f, 0.83f, 0.035f, 0.08f, 1.00f, 0.84f, 0.00f);
+    // Draw a compact coin panel with a clear label and prominent balance.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.39f, 0.77f, 0.77f, 0.95f,
+        0.08f, 0.11f, 0.16f, 0.94f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.39f, 0.77f, 0.405f, 0.95f,
+        1.00f, 0.72f, 0.16f);
+
+    // Layered square coin mark keeps the icon crisp at the game's resolution.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.435f, 0.82f, 0.495f, 0.90f,
+        0.70f, 0.42f, 0.08f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.442f, 0.83f, 0.488f, 0.89f,
+        1.00f, 0.78f, 0.20f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.458f, 0.845f, 0.472f, 0.875f,
+        1.00f, 0.90f, 0.52f);
+
+    textRenderer.renderText(
+        "COINS", 0.74f * WIDTH, 558.0f, 0.24f,
+        glm::vec3(0.72f, 0.78f, 0.86f));
+    textRenderer.renderText(
+        std::to_string(gameProgression.currentCoins),
+        0.74f * WIDTH, 528.0f, 0.40f,
+        glm::vec3(1.00f, 0.84f, 0.36f));
+    textRenderer.renderText(
+        "WAVE " + std::to_string(currentWave) + "/3",
+        350.0f, 558.0f, 0.34f, glm::vec3(0.94f, 0.96f, 1.0f));
 }
 
 // Convert mouse position into OpenGL's normalized device coordinates.
@@ -366,6 +353,18 @@ int main()
     // Member 1 world shader or Member 2 player shader.
     if (!EnemyGraphics::initialize()) {
         std::cerr << "Failed to initialize enemy graphics.\n";
+        cleanupPlayerGraphics();
+        glDeleteBuffers(1, &worldVBO);
+        glDeleteVertexArrays(1, &worldVAO);
+        glDeleteProgram(worldShaderProgram);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
+    if (!textRenderer.initialize(WIDTH, HEIGHT)) {
+        std::cerr << "Failed to initialize text rendering.\n";
+        EnemyGraphics::cleanup();
         cleanupPlayerGraphics();
         glDeleteBuffers(1, &worldVBO);
         glDeleteVertexArrays(1, &worldVAO);
@@ -659,12 +658,14 @@ int main()
             EnemyGraphics::drawProjectile(projectile);
 
         // Member 4: Render Player Cards UI & Coin Balance Display
-        renderMember4UI(worldShaderProgram, worldVAO, worldVBO, colorLocation, hoveredCard);
+        renderMember4UI(worldShaderProgram, worldVAO, worldVBO,
+            colorLocation, hoveredCard, waveManager.currentWave);
 
         glfwSwapBuffers(window);
     }
 
     // 7. Clean up graphics resources while the context still exists.
+    textRenderer.cleanup();
     EnemyGraphics::cleanup();
     cleanupPlayerGraphics();
 

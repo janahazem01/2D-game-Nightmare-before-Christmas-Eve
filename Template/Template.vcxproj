@@ -35,7 +35,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v145</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
@@ -152,6 +152,9 @@
   <ItemGroup>
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="Collectible.cpp" />
+    <ClCompile Include="ProgressionManager.cpp" />
+    <ClCompile Include="WaveManager.cpp" />
+    <ClCompile Include="TextRenderer.cpp" />
     <ClCompile Include="lane.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="player.cpp" />
@@ -166,6 +169,7 @@
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyRender.h" />
     <ClInclude Include="Collectible.h" />
+    <ClInclude Include="TextRenderer.h" />
     <ClInclude Include="WaveManager.h" />
     <ClInclude Include="lane.h" />
     <ClInclude Include="player.h" />
