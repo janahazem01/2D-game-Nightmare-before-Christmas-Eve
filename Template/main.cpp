@@ -13,12 +13,12 @@
 #include "placement.h"
 #include "Enemy.h"
 #include "EnemyRender.h"
+#include "melee.h"
+#include "ranged.h"
+#include "defense.h"
 #include <algorithm>
 #include <cstdlib>
 #include <ctime>
-#include "ranged.h"
-#include "melee.h"
-#include "defense.h"
 
 ProgressionManager gameProgression;
 TextRenderer textRenderer;
@@ -260,14 +260,14 @@ std::vector<MenuButton> getMenuButtons(
             { "OPTIONS", MenuCommand::OPTIONS, -0.02f, true },
             { "CREDITS", MenuCommand::CREDITS, -0.19f, true },
             { "MAIN MENU", MenuCommand::MAIN_MENU, -0.36f, true }
-        };
+    };
 
     if (state == GameState::LOST || state == GameState::WIN)
         return {
             { "PLAY AGAIN", MenuCommand::PLAY, 0.20f, true },
             { "MAIN MENU", MenuCommand::MAIN_MENU, 0.00f, true },
             { "EXIT", MenuCommand::EXIT, -0.20f, true }
-        };
+    };
 
     return {
         { "PLAY", MenuCommand::PLAY, 0.38f, true },
@@ -628,7 +628,7 @@ int main()
         nextEnemyId = 1;
         clearLaneSelection();
         hasActiveGame = true;
-    };
+        };
 
     double previousTime = glfwGetTime();
 
@@ -771,7 +771,8 @@ int main()
 
         if (gameProgression.currentState == GameState::PLAYING)
         {
-            // MEMBER 3: Mark existing encounters before both systems move.
+            // Player movement and combat (Melee, Ranged, Defense).
+            // Keep the player integration from the second file.
             const float enemyDt = std::clamp(dt, 0.0f, 0.05f);
             prepareEnemyEncounters(enemies);
             updatePlayerMeleeAttacks(enemies, enemyDt);

@@ -5,7 +5,7 @@
 #include <glm/glm.hpp>
 #include <vector>
 
-constexpr int COLLECTIBLE_VALUE = 5;
+constexpr int COLLECTIBLE_VALUE = 10;
 
 // Task 4.13: Collectible data.
 struct Collectible {
