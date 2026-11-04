@@ -1294,7 +1294,7 @@ static void drawOnePlayer(const Player& player)
     glLineWidth(1.0f);
 }
 
-static bool anyMouseSelectedLane()
+/*static bool anyMouseSelectedLane()
 {
     for (int i = 0; i < LANES; ++i)
     {
@@ -1329,7 +1329,7 @@ static void applyMovementAction(PlayerState actionState, float duration)
         player.state = actionState;
         player.actionTimer = duration;
     }
-}
+}*/
 
 void spawnPlayer(PlayerType type, int lane)
 {
@@ -1543,7 +1543,7 @@ void cleanupPlayerGraphics()
     playerShaderProgram = 0;
 }
 
-void keyCallback(
+/*void keyCallback(
     GLFWwindow* window,
     int key,
     int scancode,
@@ -1602,4 +1602,4 @@ void keyCallback(
         std::cout << "Duck command pressed.\n";
     }
 
-}
+}*/

@@ -155,8 +155,10 @@
     <ClCompile Include="ProgressionManager.cpp" />
     <ClCompile Include="WaveManager.cpp" />
     <ClCompile Include="TextRenderer.cpp" />
+    <ClCompile Include="input.cpp" />
     <ClCompile Include="lane.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="placement.cpp" />
     <ClCompile Include="player.cpp" />
     <ClCompile Include="src\glad.c">
       <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">CompileAsC</CompileAs>
@@ -170,6 +172,8 @@
     <ClInclude Include="EnemyRender.h" />
     <ClInclude Include="Collectible.h" />
     <ClInclude Include="TextRenderer.h" />
+    <ClInclude Include="input.h" />
+    <ClInclude Include="placement.h" />
     <ClInclude Include="WaveManager.h" />
     <ClInclude Include="lane.h" />
     <ClInclude Include="player.h" />
