@@ -769,9 +769,17 @@ int main()
         if (gameProgression.currentState == GameState::PLAYING)
         {
             // MEMBER 3: Mark existing encounters before both systems move.
-            prepareEnemyEncounters(enemies);
+          /*  prepareEnemyEncounters(enemies);
             updatePlayerMeleeAttacks(enemies, dt);
+            update(dt);*/
+            // Update player movement
             update(dt);
+
+            // Check if enemies have encountered players
+            prepareEnemyEncounters(enemies);
+
+            // Handle player melee attacks
+            updatePlayerMeleeAttacks(enemies, dt);
 
             gameProgression.addCoins(collectCollidingCollectibles(players));
             removeCollectedCollectibles();

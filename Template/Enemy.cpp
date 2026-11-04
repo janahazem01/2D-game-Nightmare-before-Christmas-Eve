@@ -22,7 +22,8 @@ namespace {
 
     Player* nearestPlayerInContact(const Enemy& e) {
         Player* nearest = NULL ;
-        float best = ENCOUNTER_DISTANCE;
+        /*float best = ENCOUNTER_DISTANCE;*/
+        float best = ENCOUNTER_DISTANCE + 0.015f;
         for (Player& p : players) {
             if (!living(p) || p.lane != e.lane) continue;
             const float dx = std::abs(p.position.x - e.position.x);
@@ -396,7 +397,8 @@ void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies,
 void removeDeadEnemies(std::vector<Enemy>& enemies,
     std::vector<EnemyDeathEvent>& deaths) {
 
-    int deathCount = deaths.size();
+    //int deathCount = deaths.size();
+    int deathCount = static_cast<int>(deaths.size());
 
     for (int i = 0; i < enemies.size(); i++) {
 
