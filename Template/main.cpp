@@ -8,17 +8,15 @@
 #include "Collectible.h"
 #include "WaveManager.h"
 #include "TextRenderer.h"
-#include "ProgressionManager.h" // Member 4 Progression & Economy Class
+#include "ProgressionManager.h" 
 #include "input.h"
 #include "placement.h"
-// Member 3 enemy module (separate GLM renderer and combat logic).
 #include "Enemy.h"
 #include "EnemyRender.h"
 #include <algorithm>
 #include <cstdlib>
 #include <ctime>
 
-// --- Global Instance of Member 4 State Manager ---
 ProgressionManager gameProgression;
 TextRenderer textRenderer;
 
@@ -28,7 +26,6 @@ void gameKeyCallback(GLFWwindow* window, int key, int scancode, int action, int 
         keyCallback(window, key, scancode, action, mods);
 }
 
-// World rendering shaders.
 const char* worldVertexShaderSource = R"(
     #version 430 core
 
@@ -168,7 +165,6 @@ void drawRect(
     glBindVertexArray(0);
 }
 
-// Member 4: Render Cards UI & Coin Balance Display
 void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
     GLint colorLocation, int hoveredCardIndex, int currentWave)
 {
