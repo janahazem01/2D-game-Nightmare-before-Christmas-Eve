@@ -121,13 +121,10 @@ static void applyMovementCommand(PlayerState action, float duration){
 //only reacts to press not release or repeat 
 void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
+    (void)window;
     (void)scancode; (void)mods;
     if (action != GLFW_PRESS)
         return;
-    if (key == GLFW_KEY_ESCAPE){
-		glfwSetWindowShouldClose(window, true); //pause menu
-        return;
-    }
     if (gameProgression.currentState != GameState::PLAYING)
         return;
     if (key == GLFW_KEY_W || key == GLFW_KEY_UP)
