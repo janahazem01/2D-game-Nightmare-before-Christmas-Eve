@@ -119,19 +119,49 @@ static void applyMovementCommand(PlayerState action, float duration){
 }
 
 //only reacts to press not release or repeat 
+//void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
+//{
+//    (void)scancode; (void)mods;
+//    if (action != GLFW_PRESS)
+//        return;
+//    if (key == GLFW_KEY_ESCAPE){
+//		glfwSetWindowShouldClose(window, true); //pause menu
+//        return;
+//    }
+//    if (gameProgression.currentState != GameState::PLAYING)
+//        return;
+//    if (key == GLFW_KEY_W || key == GLFW_KEY_UP)
+//        applyMovementCommand(PlayerState::Jumping, JUMP_DURATION);
+//    if (key == GLFW_KEY_S || key == GLFW_KEY_DOWN)
+//        applyMovementCommand(PlayerState::Ducking, DUCK_DURATION);
+//}
+
+
 void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-    (void)scancode; (void)mods;
     if (action != GLFW_PRESS)
         return;
-    if (key == GLFW_KEY_ESCAPE){
-		glfwSetWindowShouldClose(window, true); //pause menu
+
+    if (key == GLFW_KEY_ESCAPE)
+    {
+        glfwSetWindowShouldClose(window, true);
         return;
     }
+
     if (gameProgression.currentState != GameState::PLAYING)
         return;
+
+    // Jump using W or UP arrow
     if (key == GLFW_KEY_W || key == GLFW_KEY_UP)
+    {
         applyMovementCommand(PlayerState::Jumping, JUMP_DURATION);
+    }
+
+    // Duck using S or DOWN arrow
     if (key == GLFW_KEY_S || key == GLFW_KEY_DOWN)
+    {
         applyMovementCommand(PlayerState::Ducking, DUCK_DURATION);
+    }
+
 }
+

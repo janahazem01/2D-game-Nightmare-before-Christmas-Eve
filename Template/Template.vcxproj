@@ -150,13 +150,16 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="defense.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="Collectible.cpp" />
     <ClCompile Include="input.cpp" />
     <ClCompile Include="lane.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="melee.cpp" />
     <ClCompile Include="placement.cpp" />
     <ClCompile Include="player.cpp" />
+    <ClCompile Include="ranged.cpp" />
     <ClCompile Include="src\glad.c">
       <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">CompileAsC</CompileAs>
       <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">CompileAsC</CompileAs>
@@ -165,11 +168,14 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="defense.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyRender.h" />
     <ClInclude Include="Collectible.h" />
     <ClInclude Include="input.h" />
+    <ClInclude Include="melee.h" />
     <ClInclude Include="placement.h" />
+    <ClInclude Include="ranged.h" />
     <ClInclude Include="WaveManager.h" />
     <ClInclude Include="lane.h" />
     <ClInclude Include="player.h" />

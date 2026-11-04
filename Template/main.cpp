@@ -15,6 +15,9 @@
 #include <algorithm>
 #include <cstdlib>
 #include <ctime>
+#include "ranged.h"
+#include "melee.h"
+#include "defense.h"
 
 // --- Global Instance of Member 4 State Manager ---
 ProgressionManager gameProgression;
@@ -536,16 +539,18 @@ int main()
         if (gameProgression.currentState == GameState::PLAYING)
         {
             // MEMBER 3: Mark existing encounters before both systems move.
+            const float enemyDt = std::clamp(dt, 0.0f, 0.05f);
             prepareEnemyEncounters(enemies);
-            updatePlayerMeleeAttacks(enemies, dt);
-            update(dt);
+            updatePlayerMeleeAttacks(enemies, enemyDt);
+            updatePlayerRangedAttacks(enemies, enemyDt);
+            update(enemyDt);
 
             gameProgression.addCoins(collectCollidingCollectibles(players));
             removeCollectedCollectibles();
 
             // MEMBER 3: GLM movement, projectiles, and automatic player combat.
-            const float enemyDt = std::clamp(dt, 0.0f, 0.05f);
             updateEnemies(enemies, enemyProjectiles, enemyDt);
+            stopRangedEnemyCollision(enemies);
 
             for (const Enemy& enemy : enemies)
             {
