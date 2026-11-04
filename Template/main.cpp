@@ -2,14 +2,15 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <string>
+#include <vector>
 #include "lane.h"
 #include "player.h"
 #include "Collectible.h"
 #include "WaveManager.h"
-#include "ProgressionManager.h" // Member 4 Progression & Economy Class
+#include "TextRenderer.h"
+#include "ProgressionManager.h" 
 #include "input.h"
 #include "placement.h"
-// Member 3 enemy module (separate GLM renderer and combat logic).
 #include "Enemy.h"
 #include "EnemyRender.h"
 #include <algorithm>
@@ -19,10 +20,15 @@
 #include "melee.h"
 #include "defense.h"
 
-// --- Global Instance of Member 4 State Manager ---
 ProgressionManager gameProgression;
+TextRenderer textRenderer;
 
-// World rendering shaders.
+void gameKeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
+{
+    if (gameProgression.currentState == GameState::PLAYING)
+        keyCallback(window, key, scancode, action, mods);
+}
+
 const char* worldVertexShaderSource = R"(
     #version 430 core
 
@@ -162,45 +168,11 @@ void drawRect(
     glBindVertexArray(0);
 }
 
-// Helper to draw a 7-segment digit for the coin balance
-void drawDigit(
-    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
-    int digit, float x, float y, float w, float h, float r, float g, float b, float a = 1.0f)
+void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
+    GLint colorLocation, int hoveredCardIndex, int currentWave)
 {
-    float t = w * 0.22f; // thickness
+    const char* cardLabels[3] = { "MELEE", "RANGED", "DEFENSE" };
 
-    bool seg[10][7] = {
-        {1,1,1,0,1,1,1},{0,0,1,0,0,1,0},{1,0,1,1,1,0,1},{1,0,1,1,0,1,1},{0,1,1,1,0,1,0},
-        {1,1,0,1,0,1,1},{1,1,0,1,1,1,1},{1,0,1,0,0,1,0},{1,1,1,1,1,1,1},{1,1,1,1,0,1,1}
-    };
-
-    if (digit < 0 || digit > 9) return;
-
-    if (seg[digit][0]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h - t, x + w, y + h, r, g, b, a);
-    if (seg[digit][1]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h / 2.0f, x + t, y + h, r, g, b, a);
-    if (seg[digit][2]) drawRect(shaderProgram, VAO, VBO, colorLocation, x + w - t, y + h / 2.0f, x + w, y + h, r, g, b, a);
-    if (seg[digit][3]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y + h / 2.0f - t / 2.0f, x + w, y + h / 2.0f + t / 2.0f, r, g, b, a);
-    if (seg[digit][4]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y, x + t, y + h / 2.0f, r, g, b, a);
-    if (seg[digit][5]) drawRect(shaderProgram, VAO, VBO, colorLocation, x + w - t, y, x + w, y + h / 2.0f, r, g, b, a);
-    if (seg[digit][6]) drawRect(shaderProgram, VAO, VBO, colorLocation, x, y, x + w, y + t, r, g, b, a);
-}
-
-// Helper to draw multi-digit numbers
-void drawNumber(
-    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
-    int number, float startX, float startY, float digitW, float digitH, float r, float g, float b, float a = 1.0f)
-{
-    std::string str = std::to_string(number);
-    float offset = 0.0f;
-    for (char c : str) {
-        drawDigit(shaderProgram, VAO, VBO, colorLocation, c - '0', startX + offset, startY, digitW, digitH, r, g, b, a);
-        offset += digitW + 0.015f;
-    }
-}
-
-// Member 4: Render Cards UI & Coin Balance Display
-void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, int hoveredCardIndex)
-{
     // Draw Cards
     for (int i = 0; i < 3; i++) {
         bool unlocked = gameProgression.isCardUnlocked(gameProgression.cards[i].type);
@@ -226,25 +198,260 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLo
             gameProgression.cards[i].xRight, gameProgression.cards[i].yTop,
             r, g, b);
 
-        // Draw Troop Icons inside cards
-        float cx = (gameProgression.cards[i].xLeft + gameProgression.cards[i].xRight) / 2.0f;
-        float cy = (gameProgression.cards[i].yBottom + gameProgression.cards[i].yTop) / 2.0f;
-
-        if (i == 0) { // Sword Icon (Melee)
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.015f, cy - 0.04f, cx + 0.015f, cy + 0.04f, 1.0f, 1.0f, 1.0f);
-        }
-        else if (i == 1) { // Arrow Icon (Ranged)
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.04f, cy - 0.01f, cx + 0.04f, cy + 0.01f, 1.0f, 1.0f, 1.0f);
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx + 0.02f, cy - 0.025f, cx + 0.04f, cy + 0.025f, 1.0f, 1.0f, 1.0f);
-        }
-        else if (i == 2) { // Shield Icon (Defense)
-            drawRect(shaderProgram, VAO, VBO, colorLocation, cx - 0.04f, cy - 0.03f, cx + 0.04f, cy + 0.03f, 1.0f, 1.0f, 1.0f);
-        }
+        const float labelX = (gameProgression.cards[i].xLeft + 1.0f) * WIDTH * 0.5f + 8.0f;
+        const float labelY = (gameProgression.cards[i].yBottom + 1.0f) * HEIGHT * 0.5f + 5.0f;
+        const glm::vec3 labelColor = unlocked
+            ? glm::vec3(1.0f, 1.0f, 1.0f)
+            : glm::vec3(0.60f, 0.60f, 0.60f);
+        textRenderer.renderText(cardLabels[i], labelX, labelY, 0.29f, labelColor);
     }
 
-    // Draw Coin Counter (Gold square + Digital balance)
-    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.60f, 0.83f, 0.66f, 0.91f, 1.00f, 0.84f, 0.00f);
-    drawNumber(shaderProgram, VAO, VBO, colorLocation, gameProgression.currentCoins, 0.70f, 0.83f, 0.035f, 0.08f, 1.00f, 0.84f, 0.00f);
+    // Draw a compact coin panel with a clear label and prominent balance.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.39f, 0.77f, 0.77f, 0.95f,
+        0.08f, 0.11f, 0.16f, 0.94f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.39f, 0.77f, 0.405f, 0.95f,
+        1.00f, 0.72f, 0.16f);
+
+    // Layered square coin mark keeps the icon crisp at the game's resolution.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.435f, 0.82f, 0.495f, 0.90f,
+        0.70f, 0.42f, 0.08f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.442f, 0.83f, 0.488f, 0.89f,
+        1.00f, 0.78f, 0.20f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        0.458f, 0.845f, 0.472f, 0.875f,
+        1.00f, 0.90f, 0.52f);
+
+    textRenderer.renderText(
+        "COINS", 0.74f * WIDTH, 558.0f, 0.24f,
+        glm::vec3(0.72f, 0.78f, 0.86f));
+    textRenderer.renderText(
+        std::to_string(gameProgression.currentCoins),
+        0.74f * WIDTH, 528.0f, 0.40f,
+        glm::vec3(1.00f, 0.84f, 0.36f));
+    textRenderer.renderText(
+        "WAVE " + std::to_string(currentWave) + "/3",
+        350.0f, 558.0f, 0.34f, glm::vec3(0.94f, 0.96f, 1.0f));
+}
+
+enum class MenuPage { MAIN, OPTIONS, CREDITS };
+enum class MenuCommand { NONE, PLAY, CONTINUE, NEW_GAME, OPTIONS, CREDITS, MAIN_MENU, BACK, EXIT };
+
+struct MenuButton {
+    const char* label;
+    MenuCommand command;
+    float centerY;
+    bool enabled;
+};
+
+std::vector<MenuButton> getMenuButtons(
+    GameState state, MenuPage page, bool hasActiveGame)
+{
+    if (page != MenuPage::MAIN)
+        return { { "BACK", MenuCommand::BACK, -0.38f, true } };
+
+    if (state == GameState::PAUSED)
+        return {
+            { "CONTINUE", MenuCommand::CONTINUE, 0.32f, true },
+            { "NEW GAME", MenuCommand::NEW_GAME, 0.15f, true },
+            { "OPTIONS", MenuCommand::OPTIONS, -0.02f, true },
+            { "CREDITS", MenuCommand::CREDITS, -0.19f, true },
+            { "MAIN MENU", MenuCommand::MAIN_MENU, -0.36f, true }
+        };
+
+    if (state == GameState::LOST || state == GameState::WIN)
+        return {
+            { "PLAY AGAIN", MenuCommand::PLAY, 0.20f, true },
+            { "MAIN MENU", MenuCommand::MAIN_MENU, 0.00f, true },
+            { "EXIT", MenuCommand::EXIT, -0.20f, true }
+        };
+
+    return {
+        { "PLAY", MenuCommand::PLAY, 0.38f, true },
+        { "CONTINUE", MenuCommand::CONTINUE, 0.21f, hasActiveGame },
+        { "OPTIONS", MenuCommand::OPTIONS, 0.04f, true },
+        { "CREDITS", MenuCommand::CREDITS, -0.13f, true },
+        { "EXIT", MenuCommand::EXIT, -0.30f, true }
+    };
+}
+
+void drawTriangle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float x1, float y1, float x2, float y2, float x3, float y3,
+    float r, float g, float b)
+{
+    const float vertices[] = { x1, y1, x2, y2, x3, y3 };
+    glUseProgram(shaderProgram);
+    glUniform4f(colorLocation, r, g, b, 1.0f);
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+}
+
+void drawChristmasTree(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float baseY, float size)
+{
+    const float trunkWidth = size * 0.10f;
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - trunkWidth, baseY, centerX + trunkWidth,
+        baseY + size * 0.24f, 0.38f, 0.20f, 0.10f);
+
+    const float layerHeight = size * 0.34f;
+    const float widths[] = { size * 0.40f, size * 0.31f, size * 0.22f };
+    for (int layer = 0; layer < 3; ++layer) {
+        const float bottom = baseY + size * 0.18f + layer * size * 0.23f;
+        const float halfWidth = widths[layer];
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+            centerX, bottom + layerHeight,
+            centerX - halfWidth, bottom,
+            centerX + halfWidth, bottom,
+            0.04f, 0.30f, 0.20f);
+
+        // A small snow cap on each branch gives the tree a winter look.
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+            centerX, bottom + layerHeight,
+            centerX - halfWidth * 0.28f, bottom + layerHeight * 0.72f,
+            centerX + halfWidth * 0.28f, bottom + layerHeight * 0.72f,
+            0.82f, 0.93f, 1.0f);
+    }
+
+    const float ornamentY[] = {
+        baseY + size * 0.34f, baseY + size * 0.52f,
+        baseY + size * 0.72f
+    };
+    const float ornamentX[] = { centerX - size * 0.14f, centerX + size * 0.12f,
+        centerX - size * 0.07f };
+    const float ornamentColors[][3] = {
+        { 0.85f, 0.12f, 0.18f }, { 1.0f, 0.76f, 0.18f },
+        { 0.85f, 0.12f, 0.18f }
+    };
+    for (int i = 0; i < 3; ++i) {
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            ornamentX[i] - 0.012f, ornamentY[i] - 0.012f,
+            ornamentX[i] + 0.012f, ornamentY[i] + 0.012f,
+            ornamentColors[i][0], ornamentColors[i][1], ornamentColors[i][2]);
+    }
+}
+
+void renderChristmasMenu(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    GameState state, MenuPage page, bool hasActiveGame,
+    double mouseX, double mouseY)
+{
+    // Snowy ground and a quiet winter sky.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -1.0f, -1.0f, 1.0f, -0.76f, 0.72f, 0.86f, 0.94f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -1.0f, -0.76f, 1.0f, -0.72f, 0.92f, 0.97f, 1.0f);
+
+    // Layered evergreen silhouettes frame the menu.
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, -0.78f, -0.72f, 0.56f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, -0.56f, -0.72f, 0.42f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, 0.78f, -0.72f, 0.58f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, 0.57f, -0.72f, 0.40f);
+
+    const float snowflakes[][2] = {
+        { -0.88f, 0.70f }, { -0.63f, 0.54f }, { -0.42f, 0.78f },
+        { 0.40f, 0.73f }, { 0.67f, 0.58f }, { 0.91f, 0.79f },
+        { -0.32f, -0.52f }, { 0.31f, -0.60f }
+    };
+    for (const auto& flake : snowflakes) {
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            flake[0] - 0.008f, flake[1] - 0.008f,
+            flake[0] + 0.008f, flake[1] + 0.008f,
+            0.85f, 0.95f, 1.0f);
+    }
+
+    // Dark spruce panel keeps the title and buttons readable over the snow.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.31f, -0.50f, 0.31f, 0.78f,
+        0.035f, 0.12f, 0.13f, 0.96f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.31f, 0.74f, 0.31f, 0.78f,
+        0.78f, 0.12f, 0.17f);
+
+    std::string heading = "WINTER DEFENSE";
+    if (page == MenuPage::OPTIONS)
+        heading = "CONTROLS";
+    else if (page == MenuPage::CREDITS)
+        heading = "CREDITS";
+    else if (state == GameState::PAUSED)
+        heading = "PAUSED";
+    else if (state == GameState::LOST)
+        heading = "VILLAGE LOST";
+    else if (state == GameState::WIN)
+        heading = "VICTORY!";
+
+    textRenderer.renderText(heading,
+        WIDTH * 0.5f - static_cast<float>(heading.size()) * 8.0f,
+        474.0f, 0.62f, glm::vec3(0.92f, 0.97f, 1.0f));
+
+    if (page == MenuPage::OPTIONS) {
+        textRenderer.renderText("Click cards and lanes to deploy",
+            266.0f, 365.0f, 0.28f, glm::vec3(0.78f, 0.88f, 0.90f));
+        textRenderer.renderText("W / UP: jump     S / DOWN: duck",
+            270.0f, 334.0f, 0.26f, glm::vec3(0.78f, 0.88f, 0.90f));
+        textRenderer.renderText("ESC: pause or return to menu",
+            274.0f, 304.0f, 0.26f, glm::vec3(0.78f, 0.88f, 0.90f));
+    }
+    else if (page == MenuPage::CREDITS) {
+        textRenderer.renderText("Computer Graphics Project",
+            276.0f, 365.0f, 0.29f, glm::vec3(0.78f, 0.88f, 0.90f));
+        textRenderer.renderText("Winter Village Defense",
+            292.0f, 333.0f, 0.29f, glm::vec3(0.78f, 0.88f, 0.90f));
+    }
+    else if (state == GameState::MAIN_MENU) {
+        textRenderer.renderText("Protect the winter village",
+            286.0f, 438.0f, 0.28f, glm::vec3(0.68f, 0.83f, 0.88f));
+    }
+
+    const std::vector<MenuButton> buttons =
+        getMenuButtons(state, page, hasActiveGame);
+    for (const MenuButton& button : buttons) {
+        const bool hovered = mouseX >= -0.23 && mouseX <= 0.23 &&
+            mouseY >= button.centerY - 0.065f &&
+            mouseY <= button.centerY + 0.065f;
+        const float r = !button.enabled ? 0.20f : (hovered ? 0.78f : 0.08f);
+        const float g = !button.enabled ? 0.24f : (hovered ? 0.52f : 0.36f);
+        const float b = !button.enabled ? 0.25f : (hovered ? 0.12f : 0.24f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.24f, button.centerY - 0.065f,
+            0.24f, button.centerY + 0.065f,
+            0.83f, 0.68f, 0.30f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.225f, button.centerY - 0.050f,
+            0.225f, button.centerY + 0.050f,
+            r, g, b);
+        const std::string label = button.label;
+        const glm::vec3 labelColor = button.enabled
+            ? glm::vec3(0.96f, 0.98f, 0.96f)
+            : glm::vec3(0.58f, 0.65f, 0.65f);
+        textRenderer.renderText(label,
+            WIDTH * 0.5f - static_cast<float>(label.size()) * 5.0f,
+            (button.centerY + 1.0f) * HEIGHT * 0.5f - 9.0f,
+            0.34f, labelColor);
+    }
+}
+
+MenuCommand getMenuCommandAt(
+    GameState state, MenuPage page, bool hasActiveGame,
+    double mouseX, double mouseY)
+{
+    if (mouseX < -0.23 || mouseX > 0.23)
+        return MenuCommand::NONE;
+
+    for (const MenuButton& button : getMenuButtons(state, page, hasActiveGame)) {
+        if (button.enabled && mouseY >= button.centerY - 0.065f &&
+            mouseY <= button.centerY + 0.065f)
+            return button.command;
+    }
+    return MenuCommand::NONE;
 }
 
 int main()
@@ -363,8 +570,19 @@ int main()
         return -1;
     }
 
+    if (!textRenderer.initialize(WIDTH, HEIGHT)) {
+        std::cerr << "Failed to initialize text rendering.\n";
+        EnemyGraphics::cleanup();
+        cleanupPlayerGraphics();
+        glDeleteBuffers(1, &worldVBO);
+        glDeleteVertexArrays(1, &worldVAO);
+        glDeleteProgram(worldShaderProgram);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
     std::srand(static_cast<unsigned>(std::time(nullptr)));
-    gameProgression.currentState = GameState::PLAYING;
     std::vector<Enemy> enemies;
     std::vector<EnemyProjectile> enemyProjectiles;
     std::vector<EnemyDeathEvent> enemyDeaths;
@@ -372,7 +590,7 @@ int main()
     WaveManager waveManager;
 
     // Keyboard controls are handled by player.cpp.
-    glfwSetKeyCallback(window, keyCallback);
+    glfwSetKeyCallback(window, gameKeyCallback);
 
     // World colors.
     const float backgroundR = 0.08f;
@@ -395,6 +613,22 @@ int main()
     int hoveredCard = -1;
     //bool leftMouseWasDown = false;
     bool restartKeyWasDown = false;
+    bool escapeWasDown = false;
+    bool hasActiveGame = false;
+    MenuPage menuPage = MenuPage::MAIN;
+
+    auto resetGame = [&]() {
+        gameProgression.resetForNewGame();
+        resetPlayers();
+        collectibles.clear();
+        enemies.clear();
+        enemyProjectiles.clear();
+        enemyDeaths.clear();
+        waveManager.reset();
+        nextEnemyId = 1;
+        clearLaneSelection();
+        hasActiveGame = true;
+    };
 
     double previousTime = glfwGetTime();
 
@@ -425,21 +659,37 @@ int main()
 
         glfwPollEvents();
 
+        const bool escapeDown = glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS;
+        if (escapeDown && !escapeWasDown) {
+            if (gameProgression.currentState == GameState::PLAYING) {
+                gameProgression.currentState = GameState::PAUSED;
+                menuPage = MenuPage::MAIN;
+            }
+            else if (menuPage != MenuPage::MAIN) {
+                menuPage = MenuPage::MAIN;
+            }
+            else if (gameProgression.currentState == GameState::PAUSED) {
+                gameProgression.currentState = GameState::MAIN_MENU;
+            }
+            else if (gameProgression.currentState == GameState::LOST ||
+                gameProgression.currentState == GameState::WIN) {
+                gameProgression.currentState = GameState::MAIN_MENU;
+                hasActiveGame = false;
+            }
+            else {
+                glfwSetWindowShouldClose(window, true);
+            }
+        }
+        escapeWasDown = escapeDown;
+
         bool restartKeyDown = glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS;
         if (restartKeyDown && !restartKeyWasDown &&
-            gameProgression.currentState != GameState::PLAYING)
+            (gameProgression.currentState == GameState::PAUSED ||
+                gameProgression.currentState == GameState::LOST ||
+                gameProgression.currentState == GameState::WIN))
         {
-            gameProgression.resetForNewGame();
-            resetPlayers();
-            collectibles.clear();
-            enemies.clear();
-            enemyProjectiles.clear();
-            enemyDeaths.clear();
-            waveManager.reset();
-            nextEnemyId = 1;
-            //for (int i = 0; i < LANES; ++i)
-                //lanes[i].isSelected = false;
-            clearLaneSelection();
+            resetGame();
+            menuPage = MenuPage::MAIN;
         }
         restartKeyWasDown = restartKeyDown;
 
@@ -461,80 +711,63 @@ int main()
             }
         }
 
-        // 2. Find the lane under the cursor (only if not hovering over cards)
-        /*hoveredLane = -1;
-        if (hoveredCard == -1) {
-            for (int i = 0; i < LANES; ++i)
-            {
-                if (mouseX >= lanes[i].xStart &&
-                    mouseX <= lanes[i].xEnd &&
-                    mouseY >= lanes[i].yBottom &&
-                    mouseY <= lanes[i].yTop)
-                {
-                    hoveredLane = i;
-                    break;
-                }
-            }
-        }
-        */
+        // Find the lane under the cursor unless the pointer is over a card.
         if (hoveredCard == -1)
             updateHoveredLane(mouseX, mouseY);
         else
             hoveredLane = -1;
-        /*Handle Mouse Clicks for Card Selection& Troop Placement
-        bool leftMouseDown =
-            glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT)
-            == GLFW_PRESS;
-        bool clicked = consumeLeftClick();
-        if (clicked && gameProgression.currentState == GameState::PLAYING)
-        {
-            if (hoveredCard != -1) {
-                // Clicked Card -> Select Troop Card
-                gameProgression.currentSelectedCard = gameProgression.cards[hoveredCard].type;
-            }
-            else if (hoveredLane != -1) {
-                // Clicked Lane -> Try to buy & place selected troop
-                if (gameProgression.currentSelectedCard != SelectedCard::NONE) {
-                    SelectedCard cardToSpawn = gameProgression.currentSelectedCard;
 
-                    if (gameProgression.tryPlacePlayer(cardToSpawn, hoveredLane)) {
-                        PlayerType playerType = PlayerType::Melee;
-                        if (cardToSpawn == SelectedCard::RANGED)
-                            playerType = PlayerType::Ranged;
-                        else if (cardToSpawn == SelectedCard::DEFENSE)
-                            playerType = PlayerType::Defense;
+        // The input callback records each click; the game loop handles it here.
+        const bool clicked = consumeLeftClick();
+        if (clicked) {
+            if (gameProgression.currentState != GameState::PLAYING) {
+                const MenuCommand command = getMenuCommandAt(
+                    gameProgression.currentState, menuPage, hasActiveGame,
+                    mouseX, mouseY);
 
-                        spawnPlayer(playerType, hoveredLane);
-
-                        lanes[hoveredLane].isSelected = true;
-                        gameProgression.currentSelectedCard = SelectedCard::NONE; // Clear active selection
-                    }
+                switch (command) {
+                case MenuCommand::PLAY:
+                case MenuCommand::NEW_GAME:
+                    resetGame();
+                    menuPage = MenuPage::MAIN;
+                    break;
+                case MenuCommand::CONTINUE:
+                    if (hasActiveGame)
+                        gameProgression.currentState = GameState::PLAYING;
+                    break;
+                case MenuCommand::OPTIONS:
+                    menuPage = MenuPage::OPTIONS;
+                    break;
+                case MenuCommand::CREDITS:
+                    menuPage = MenuPage::CREDITS;
+                    break;
+                case MenuCommand::MAIN_MENU:
+                    if (gameProgression.currentState == GameState::LOST ||
+                        gameProgression.currentState == GameState::WIN)
+                        hasActiveGame = false;
+                    gameProgression.currentState = GameState::MAIN_MENU;
+                    menuPage = MenuPage::MAIN;
+                    break;
+                case MenuCommand::BACK:
+                    menuPage = MenuPage::MAIN;
+                    break;
+                case MenuCommand::EXIT:
+                    glfwSetWindowShouldClose(window, true);
+                    break;
+                case MenuCommand::NONE:
+                    break;
                 }
-                else {
-                    // Toggle lane selection if no card is active
-                    //lanes[hoveredLane].isSelected = !lanes[hoveredLane].isSelected;
-                    toggleLane(hoveredLane);
-                }
             }
-        }*/
-        // Handle Mouse Clicks for Card Selection & Troop Placement
-        bool clicked = consumeLeftClick();      // always consume so old clicks don't pile up
-
-        if (clicked && gameProgression.currentState == GameState::PLAYING)
-        {
-            if (hoveredCard != -1)
+            else if (hoveredCard != -1)
             {
-                // Click on an unlocked card: buy + place in every selected lane
                 placePlayersInSelectedLanes(gameProgression,
                     gameProgression.cards[hoveredCard].type);
             }
             else if (hoveredLane != -1)
             {
-                toggleLane(hoveredLane);        // Tasks 1.8, 1.9, 1.10
+                toggleLane(hoveredLane);
             }
         }
-
-        //leftMouseWasDown = leftMouseDown;
 
         if (gameProgression.currentState == GameState::PLAYING)
         {
@@ -592,6 +825,15 @@ int main()
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
             -1.0f, -1.0f, 1.0f, 1.0f,
             backgroundR, backgroundG, backgroundB);
+
+        if (gameProgression.currentState != GameState::PLAYING) {
+            renderChristmasMenu(
+                worldShaderProgram, worldVAO, worldVBO, colorLocation,
+                gameProgression.currentState, menuPage, hasActiveGame,
+                mouseX, mouseY);
+            glfwSwapBuffers(window);
+            continue;
+        }
 
         // Draw lanes and show hover/selection states.
         for (int i = 0; i < LANES; ++i)
@@ -674,12 +916,14 @@ int main()
             EnemyGraphics::drawProjectile(projectile);
 
         // Member 4: Render Player Cards UI & Coin Balance Display
-        renderMember4UI(worldShaderProgram, worldVAO, worldVBO, colorLocation, hoveredCard);
+        renderMember4UI(worldShaderProgram, worldVAO, worldVBO,
+            colorLocation, hoveredCard, waveManager.currentWave);
 
         glfwSwapBuffers(window);
     }
 
     // 7. Clean up graphics resources while the context still exists.
+    textRenderer.cleanup();
     EnemyGraphics::cleanup();
     cleanupPlayerGraphics();
 

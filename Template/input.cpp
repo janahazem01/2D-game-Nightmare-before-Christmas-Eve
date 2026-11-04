@@ -139,6 +139,7 @@ static void applyMovementCommand(PlayerState action, float duration){
 
 void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
+    (void)scancode; (void)mods;
     if (action != GLFW_PRESS)
         return;
 
