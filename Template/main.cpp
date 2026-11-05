@@ -296,6 +296,101 @@ void drawTriangle(
     glBindVertexArray(0);
 }
 
+void drawSnowbank(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float left, float right, float y, bool pointsUp)
+{
+    // A blue shadow under the snow helps separate each lane.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        left, y - 0.026f, right, y + 0.026f,
+        0.68f, 0.82f, 0.94f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        left, y - 0.012f, right, y + 0.012f,
+        0.94f, 0.98f, 1.0f);
+
+    const float bumpWidth = 0.07f;
+    for (float x = left; x < right; x += bumpWidth) {
+        const float nextX = std::min(x + bumpWidth, right);
+        const float middleX = (x + nextX) * 0.5f;
+        const float peakY = y + (pointsUp ? 0.035f : -0.035f);
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+            x, y - 0.012f, nextX, y - 0.012f, middleX, peakY,
+            0.94f, 0.98f, 1.0f);
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+            x, y + 0.012f, nextX, y + 0.012f, middleX, peakY,
+            0.94f, 0.98f, 1.0f);
+    }
+}
+
+void drawStonePath(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float left, float right, float bottom, float top)
+{
+    // Dark grout around the stones keeps the path looking like separate tiles.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        left, bottom, right, top,
+        0.18f, 0.20f, 0.25f);
+
+    const float tileWidth = 0.135f;
+    const float tileHeight = 0.143f;
+    const float gap = 0.006f;
+    const float tileColors[][3] = {
+        { 0.49f, 0.48f, 0.52f },
+        { 0.55f, 0.53f, 0.56f },
+        { 0.45f, 0.46f, 0.51f }
+    };
+
+    int row = 0;
+    for (float y = bottom + gap; y + tileHeight < top; y += tileHeight + gap, ++row) {
+        const float stagger = (row % 2 == 0) ? 0.0f : tileWidth * 0.5f;
+        for (float x = left - stagger; x < right; x += tileWidth + gap) {
+            const float tileLeft = std::max(x, left + gap);
+            const float tileRight = std::min(x + tileWidth, right - gap);
+            if (tileLeft >= tileRight)
+                continue;
+
+            const int color = (row + static_cast<int>((x - left) / tileWidth) + 3) % 3;
+            drawRect(shaderProgram, VAO, VBO, colorLocation,
+                tileLeft, y, tileRight, y + tileHeight,
+                tileColors[color][0], tileColors[color][1], tileColors[color][2]);
+        }
+    }
+}
+
+void drawTopFence(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float left, float right)
+{
+    const float fenceBottom = 0.555f;
+    const float fenceTop = 0.615f;
+    const float postWidth = 0.045f;
+
+    // Two wooden rails connect the evenly spaced fence posts.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        left, 0.565f, right, 0.583f,
+        0.34f, 0.17f, 0.09f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        left, 0.595f, right, 0.611f,
+        0.42f, 0.23f, 0.12f);
+
+    for (float x = left; x <= right; x += 0.19f) {
+        const float postLeft = std::min(x, right - postWidth);
+        const float postRight = postLeft + postWidth;
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            postLeft, fenceBottom, postRight, fenceTop - 0.008f,
+            0.48f, 0.27f, 0.15f);
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+            postLeft, fenceTop - 0.008f,
+            postRight, fenceTop - 0.008f,
+            (postLeft + postRight) * 0.5f, fenceTop,
+            0.48f, 0.27f, 0.15f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            postLeft - 0.004f, fenceTop - 0.004f,
+            postRight + 0.004f, fenceTop + 0.003f,
+            0.94f, 0.98f, 1.0f);
+    }
+}
+
 void drawChristmasTree(
     GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
     float centerX, float baseY, float size)
@@ -600,17 +695,17 @@ int main()
     const float backgroundG = 0.10f;
     const float backgroundB = 0.14f;
 
-    const float laneR = 0.20f;
-    const float laneG = 0.25f;
-    const float laneB = 0.30f;
+    const float laneR = 0.58f;
+    const float laneG = 0.73f;
+    const float laneB = 0.84f;
 
-    const float hoverR = 0.35f;
-    const float hoverG = 0.45f;
-    const float hoverB = 0.55f;
+    const float hoverR = 0.68f;
+    const float hoverG = 0.81f;
+    const float hoverB = 0.91f;
 
-    const float selectedR = 0.20f;
-    const float selectedG = 0.50f;
-    const float selectedB = 0.35f;
+    const float selectedR = 0.63f;
+    const float selectedG = 0.82f;
+    const float selectedB = 0.78f;
 
     //int hoveredLane = -1;
     int hoveredCard = -1;
@@ -892,17 +987,38 @@ int main()
             }
         }
 
+        // Leave a stone-tiled strip beside the lanes for the future home base.
+        drawStonePath(worldShaderProgram, worldVAO, worldVBO, colorLocation,
+            -0.98f, HOME_BASE_EDGE_X - 0.04f,
+            lanes[LANES - 1].yBottom, lanes[0].yTop);
+
+        // Snow caps the outside edges and forms a raised divider between lanes.
+        drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
+            HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[0].yTop, true);
+        for (int i = 1; i < LANES; ++i) {
+            drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
+                HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[i].yTop, true);
+        }
+        drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
+            HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[LANES - 1].yBottom, false);
+
+        // A small timber fence sits above the snowy playfield.
+        drawTopFence(worldShaderProgram, worldVAO, worldVBO, colorLocation,
+            HOME_BASE_EDGE_X, ENEMY_ENTRY_X);
+
         // Draw the player's home-base boundary.
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X - 0.04f, -0.85f, HOME_BASE_EDGE_X, 0.85f,
+            HOME_BASE_EDGE_X - 0.04f, lanes[LANES - 1].yBottom,
+            HOME_BASE_EDGE_X, lanes[0].yTop + 0.10f,
             //-0.90f, -0.85f, -0.86f, 0.85f,
             0.20f, 0.65f, 0.95f);
 
         // Draw the opposite boundary.
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            ENEMY_ENTRY_X, -0.85f, ENEMY_ENTRY_X + 0.04f, 0.85f,
+            ENEMY_ENTRY_X, lanes[LANES - 1].yBottom,
+            ENEMY_ENTRY_X + 0.04f, lanes[0].yTop + 0.10f,
             //0.84f, -0.85f, 0.88f, 0.85f,
             0.90f, 0.35f, 0.25f);
 
