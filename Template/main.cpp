@@ -20,6 +20,7 @@ void update(float dt, const std::vector<Enemy>& enemies);
 #include "ranged.h"
 #include "defense.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <ctime>
 
@@ -211,10 +212,10 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
 
     // Draw a compact coin panel with a clear label and prominent balance.
     drawRect(shaderProgram, VAO, VBO, colorLocation,
-        0.39f, 0.77f, 0.77f, 0.95f,
+        0.39f, 0.74f, 0.77f, 0.95f,
         0.08f, 0.11f, 0.16f, 0.94f);
     drawRect(shaderProgram, VAO, VBO, colorLocation,
-        0.39f, 0.77f, 0.405f, 0.95f,
+        0.39f, 0.74f, 0.405f, 0.95f,
         1.00f, 0.72f, 0.16f);
 
     // Layered square coin mark keeps the icon crisp at the game's resolution.
@@ -229,11 +230,11 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
         1.00f, 0.90f, 0.52f);
 
     textRenderer.renderText(
-        "COINS", 0.74f * WIDTH, 558.0f, 0.24f,
+        "COINS", 0.765f * WIDTH, 558.0f, 0.24f,
         glm::vec3(0.72f, 0.78f, 0.86f));
     textRenderer.renderText(
         std::to_string(gameProgression.currentCoins),
-        0.74f * WIDTH, 528.0f, 0.40f,
+        0.765f * WIDTH, 528.0f, 0.40f,
         glm::vec3(1.00f, 0.84f, 0.36f));
     textRenderer.renderText(
         "WAVE " + std::to_string(currentWave) + "/3",
@@ -293,6 +294,31 @@ void drawTriangle(
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
     glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+}
+
+void drawCircle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float centerY, float radius,
+    float r, float g, float b)
+{
+    const int segments = 16;
+    const float pi = 3.14159265f;
+    float vertices[(segments + 2) * 2] = {};
+    vertices[0] = centerX;
+    vertices[1] = centerY;
+    for (int i = 0; i <= segments; ++i) {
+        const float angle = 2.0f * pi * i / segments;
+        vertices[2 + i * 2] = centerX + std::cos(angle) * radius;
+        vertices[3 + i * 2] = centerY + std::sin(angle) * radius;
+    }
+
+    glUseProgram(shaderProgram);
+    glUniform4f(colorLocation, r, g, b, 1.0f);
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+    glDrawArrays(GL_TRIANGLE_FAN, 0, segments + 2);
     glBindVertexArray(0);
 }
 
@@ -434,6 +460,266 @@ void drawChristmasTree(
             ornamentX[i] - 0.012f, ornamentY[i] - 0.012f,
             ornamentX[i] + 0.012f, ornamentY[i] + 0.012f,
             ornamentColors[i][0], ornamentColors[i][1], ornamentColors[i][2]);
+    }
+}
+
+void drawSnowyBush(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float centerY, float radius)
+{
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        centerX, centerY, radius, 0.015f, 0.18f, 0.08f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        centerX, centerY, radius * 0.88f, 0.04f, 0.42f, 0.16f);
+
+    // Snow spots sit along the rounded top of each bush.
+    for (int i = 0; i < 3; ++i) {
+        const float snowX = centerX + (i - 1) * radius * 0.58f;
+        drawCircle(shaderProgram, VAO, VBO, colorLocation,
+            snowX, centerY + radius * 0.78f, radius * 0.11f,
+            0.93f, 0.98f, 1.0f);
+    }
+}
+
+void drawChristmasPresent(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float bottomY, float size, float r, float g, float b)
+{
+    const float halfWidth = size * 0.5f;
+    const float boxTop = bottomY + size * 0.72f;
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - halfWidth, bottomY, centerX + halfWidth, boxTop,
+        r, g, b);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.09f, bottomY,
+        centerX + size * 0.09f, boxTop + size * 0.10f,
+        1.0f, 0.82f, 0.28f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - halfWidth, bottomY + size * 0.32f,
+        centerX + halfWidth, bottomY + size * 0.43f,
+        1.0f, 0.82f, 0.28f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+        centerX, boxTop + size * 0.08f,
+        centerX - size * 0.18f, boxTop + size * 0.24f,
+        centerX - size * 0.04f, boxTop + size * 0.26f,
+        1.0f, 0.82f, 0.28f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+        centerX, boxTop + size * 0.08f,
+        centerX + size * 0.18f, boxTop + size * 0.24f,
+        centerX + size * 0.04f, boxTop + size * 0.26f,
+        1.0f, 0.82f, 0.28f);
+}
+
+void drawGingerbreadMan(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float bottomY, float size)
+{
+    const float cookieR = 0.58f;
+    const float cookieG = 0.27f;
+    const float cookieB = 0.12f;
+    const float icingR = 1.0f;
+    const float icingG = 0.91f;
+    const float icingB = 0.73f;
+
+    // Pixel-like rectangles make a simple gingerbread figure from lab shapes.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.18f, bottomY + size * 0.23f,
+        centerX + size * 0.18f, bottomY + size * 0.62f,
+        cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.23f, bottomY + size * 0.60f,
+        centerX + size * 0.23f, bottomY + size * 0.98f,
+        cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.42f, bottomY + size * 0.38f,
+        centerX - size * 0.16f, bottomY + size * 0.53f,
+        cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX + size * 0.16f, bottomY + size * 0.38f,
+        centerX + size * 0.42f, bottomY + size * 0.53f,
+        cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.18f, bottomY,
+        centerX - size * 0.04f, bottomY + size * 0.27f,
+        cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX + size * 0.04f, bottomY,
+        centerX + size * 0.18f, bottomY + size * 0.27f,
+        cookieR, cookieG, cookieB);
+
+    // White icing and candy buttons stand out against the brown cookie.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.14f, bottomY + size * 0.84f,
+        centerX - size * 0.06f, bottomY + size * 0.91f,
+        icingR, icingG, icingB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX + size * 0.06f, bottomY + size * 0.84f,
+        centerX + size * 0.14f, bottomY + size * 0.91f,
+        icingR, icingG, icingB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.045f, bottomY + size * 0.68f,
+        centerX + size * 0.045f, bottomY + size * 0.74f,
+        0.88f, 0.10f, 0.12f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.045f, bottomY + size * 0.48f,
+        centerX + size * 0.045f, bottomY + size * 0.54f,
+        0.12f, 0.62f, 0.30f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        centerX - size * 0.045f, bottomY + size * 0.32f,
+        centerX + size * 0.045f, bottomY + size * 0.38f,
+        0.88f, 0.10f, 0.12f);
+}
+
+void drawChristmasHomeBase(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation)
+{
+    // A low hedge with snowy tops fills the space above the cottage.
+    const float bushCenters[] = { -0.86f, -0.70f, -0.54f };
+    for (float centerX : bushCenters) {
+        drawSnowyBush(shaderProgram, VAO, VBO, colorLocation,
+            centerX, 0.68f, 0.095f);
+    }
+
+    // Chimney and snowy roof sit behind the front wall.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.64f, 0.20f, -0.58f, 0.51f,
+        0.64f, 0.22f, 0.14f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.65f, 0.49f, -0.57f, 0.52f,
+        0.94f, 0.98f, 1.0f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+        -0.99f, 0.06f, -0.51f, 0.06f, -0.75f, 0.54f,
+        0.92f, 0.96f, 1.0f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+        -0.95f, 0.09f, -0.55f, 0.09f, -0.75f, 0.48f,
+        0.62f, 0.17f, 0.13f);
+
+    // Warm red walls, snowy foundation, and a wooden front door.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.93f, -0.42f, -0.57f, 0.10f,
+        0.76f, 0.31f, 0.20f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.96f, -0.44f, -0.54f, -0.39f,
+        0.92f, 0.97f, 1.0f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.79f, -0.39f, -0.70f, -0.14f,
+        0.34f, 0.16f, 0.11f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.77f, -0.28,0.01,
+        1.0f, 0.78f, 0.20f);
+
+    // Two bright windows with simple crossbars.
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.90f, -0.07f, -0.82f, 0.04f,
+            1.0f, 0.78f, 0.30f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.865f, -0.07f, -0.855f, 0.04f,
+            0.92f, 0.94f, 0.86f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.90f, -0.02f, -0.82f, -0.01f,
+            0.92f, 0.94f, 0.86f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.68f, -0.07f, -0.6f, 0.04f,
+            1.0f, 0.78f, 0.30f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.68f + 0.035f, -0.07f, -0.635f, 0.04f,
+            0.92f, 0.94f, 0.86f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation,
+            -0.68f, -0.02f, -0.6f, -0.01f,
+            0.92f, 0.94f, 0.86f);
+    
+
+   /* // A small wreath above the door, made from overlapping squares.
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.80f, 0.12f, -0.69f, 0.20f,
+        0.05f, 0.42f, 0.19f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        -0.77f, 0.15f, -0.72f, 0.18f,
+        0.88f, 0.10f, 0.12f);*/
+
+    //draw circles of green
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+       -0.745f, 0.23f, 0.015f,
+		0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.705f, 0.19f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.785f, 0.19f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.745f, 0.15f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.725f, 0.22464f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.71036, 0.21f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.765f,0.22464f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.77964f,0.21f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.725f,0.15536f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.71036f,0.17f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.765f, 0.15536f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.77964f, 0.17f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.765f, 0.15536f, 0.015f,
+        0.05f, 0.42f, 0.19f);
+
+    //drawing a bow
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        -0.745f, 0.15f, 0.013f,
+        0.85f, 0.08f, 0.12f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+        -0.7515f, 0.15f,
+        -0.710f, 0.17f,
+        -0.710f, 0.13f,
+        0.85f, 0.08f, 0.12f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+        -0.7385f, 0.15f,
+        -0.780f, 0.17f,
+        -0.780f, 0.13f,
+        0.85f, 0.08f, 0.12f);
+
+
+
+
+    // The tree and gingerbread visitor sit in the home yard.
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation,
+        -0.90f, -0.91f, 0.20f);
+    drawGingerbreadMan(shaderProgram, VAO, VBO, colorLocation,
+        -0.78f, -0.91f, 0.13f);
+
+    // Presents sit on the snowy porch, on either side of the door.
+    drawChristmasPresent(shaderProgram, VAO, VBO, colorLocation,
+        -0.85f, -0.39f, 0.085f, 0.78f, 0.12f, 0.15f);
+    drawChristmasPresent(shaderProgram, VAO, VBO, colorLocation,
+        -0.62f, -0.39f, 0.085f, 0.10f, 0.48f, 0.26f);
+
+    // Small round bulbs decorate the bushes without a connecting wire.
+    const float bulbColors[][3] = {
+        { 0.95f, 0.12f, 0.14f }, { 1.0f, 0.76f, 0.12f },
+        { 0.14f, 0.70f, 0.96f }, { 0.18f, 0.88f, 0.34f }
+    };
+    for (int i = 0; i < 7; ++i) {
+        const float bulbX = -0.92f + i * 0.072f;
+        const int color = i % 4;
+        drawCircle(shaderProgram, VAO, VBO, colorLocation,
+            bulbX, 0.665f, 0.010f,
+            bulbColors[color][0], bulbColors[color][1], bulbColors[color][2]);
     }
 }
 
@@ -628,7 +914,7 @@ int main()
 
     glBufferData(
         GL_ARRAY_BUFFER,
-        18 * sizeof(float),
+        36 * sizeof(float),
         nullptr,
         GL_DYNAMIC_DRAW);
 
@@ -991,6 +1277,9 @@ int main()
         drawStonePath(worldShaderProgram, worldVAO, worldVBO, colorLocation,
             -0.98f, HOME_BASE_EDGE_X - 0.04f,
             lanes[LANES - 1].yBottom, lanes[0].yTop);
+
+        drawChristmasHomeBase(worldShaderProgram, worldVAO, worldVBO,
+            colorLocation);
 
         // Snow caps the outside edges and forms a raised divider between lanes.
         drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,

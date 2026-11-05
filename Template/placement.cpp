@@ -72,8 +72,12 @@ int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard ca
 
 void enforceLaneLocks(std::vector<Enemy>& enemies) {
     for (Player& p : players)
-        if (p.lane >= 0 && p.lane < LANES)
+        if (p.lane >= 0 && p.lane < LANES) {
             p.position.y = laneY(p.lane);
+            const float laneStart = lanes[p.lane].xStart + 0.08f;
+            if (p.position.x < laneStart)
+                p.position.x = laneStart;
+        }
     for (Enemy& e : enemies)
         if (e.lane >= 0 && e.lane < LANES)
             e.position.y = laneY(e.lane);
