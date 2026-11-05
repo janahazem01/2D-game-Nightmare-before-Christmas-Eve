@@ -456,14 +456,11 @@ void drawChristmasTree(
         { 0.85f, 0.12f, 0.18f }
     };
     for (int i = 0; i < 3; ++i) {
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
-            ornamentX[i] - 0.012f, ornamentY[i] - 0.012f,
-            ornamentX[i] + 0.012f, ornamentY[i] + 0.012f,
-            ornamentColors[i][0], ornamentColors[i][1], ornamentColors[i][2]);
+        drawCircle(shaderProgram, VAO, VBO, colorLocation, ornamentX[i], ornamentY[i], 0.012, ornamentColors[i][0], ornamentColors[i][1], ornamentColors[i][2]);
     }
 }
 
-void drawSnowyBush(
+/*void drawSnowyBush(
     GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
     float centerX, float centerY, float radius)
 {
@@ -479,7 +476,7 @@ void drawSnowyBush(
             snowX, centerY + radius * 0.78f, radius * 0.11f,
             0.93f, 0.98f, 1.0f);
     }
-}
+}*/
 
 void drawChristmasPresent(
     GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
@@ -508,6 +505,41 @@ void drawChristmasPresent(
         centerX + size * 0.18f, boxTop + size * 0.24f,
         centerX + size * 0.04f, boxTop + size * 0.26f,
         1.0f, 0.82f, 0.28f);
+}
+
+// Shift the cottage left so only its right half remains on screen.
+constexpr float HOME_BASE_DRAW_OFFSET_X = -0.24f;
+
+void drawHomeBaseRect(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float xLeft, float yBottom, float xRight, float yTop,
+    float r, float g, float b, float a = 1.0f)
+{
+    drawRect(shaderProgram, VAO, VBO, colorLocation,
+        xLeft + HOME_BASE_DRAW_OFFSET_X, yBottom,
+        xRight + HOME_BASE_DRAW_OFFSET_X, yTop,
+        r, g, b, a);
+}
+
+void drawHomeBaseTriangle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float x1, float y1, float x2, float y2, float x3, float y3,
+    float r, float g, float b)
+{
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+        x1 + HOME_BASE_DRAW_OFFSET_X, y1,
+        x2 + HOME_BASE_DRAW_OFFSET_X, y2,
+        x3 + HOME_BASE_DRAW_OFFSET_X, y3,
+        r, g, b);
+}
+
+void drawHomeBaseCircle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float centerY, float radius,
+    float r, float g, float b)
+{
+    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        centerX + HOME_BASE_DRAW_OFFSET_X, centerY, radius, r, g, b);
 }
 
 void drawGingerbreadMan(
@@ -574,129 +606,133 @@ void drawChristmasHomeBase(
     GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation)
 {
     // A low hedge with snowy tops fills the space above the cottage.
-    const float bushCenters[] = { -0.86f, -0.70f, -0.54f };
+   /* const float bushCenters[] = {-0.86f, -0.70f, -0.54f};
     for (float centerX : bushCenters) {
         drawSnowyBush(shaderProgram, VAO, VBO, colorLocation,
             centerX, 0.68f, 0.095f);
-    }
+    }*/
 
     // Chimney and snowy roof sit behind the front wall.
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
         -0.64f, 0.20f, -0.58f, 0.51f,
         0.64f, 0.22f, 0.14f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
         -0.65f, 0.49f, -0.57f, 0.52f,
         0.94f, 0.98f, 1.0f);
-    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation,
         -0.99f, 0.06f, -0.51f, 0.06f, -0.75f, 0.54f,
         0.92f, 0.96f, 1.0f);
-    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation,
         -0.95f, 0.09f, -0.55f, 0.09f, -0.75f, 0.48f,
         0.62f, 0.17f, 0.13f);
 
     // Warm red walls, snowy foundation, and a wooden front door.
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
         -0.93f, -0.42f, -0.57f, 0.10f,
         0.76f, 0.31f, 0.20f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
         -0.96f, -0.44f, -0.54f, -0.39f,
         0.92f, 0.97f, 1.0f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
         -0.79f, -0.39f, -0.70f, -0.14f,
         0.34f, 0.16f, 0.11f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.77f, -0.28,0.01,
         1.0f, 0.78f, 0.20f);
 
     // Two bright windows with simple crossbars.
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
             -0.90f, -0.07f, -0.82f, 0.04f,
             1.0f, 0.78f, 0.30f);
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
             -0.865f, -0.07f, -0.855f, 0.04f,
             0.92f, 0.94f, 0.86f);
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
             -0.90f, -0.02f, -0.82f, -0.01f,
             0.92f, 0.94f, 0.86f);
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
             -0.68f, -0.07f, -0.6f, 0.04f,
             1.0f, 0.78f, 0.30f);
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
             -0.68f + 0.035f, -0.07f, -0.635f, 0.04f,
             0.92f, 0.94f, 0.86f);
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
             -0.68f, -0.02f, -0.6f, -0.01f,
             0.92f, 0.94f, 0.86f);
     
 
    /* // A small wreath above the door, made from overlapping squares.
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
         -0.80f, 0.12f, -0.69f, 0.20f,
         0.05f, 0.42f, 0.19f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation,
         -0.77f, 0.15f, -0.72f, 0.18f,
         0.88f, 0.10f, 0.12f);*/
 
     //draw circles of green
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
        -0.745f, 0.23f, 0.015f,
 		0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.705f, 0.19f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.785f, 0.19f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.745f, 0.15f, 0.015f,
         0.05f, 0.42f, 0.19f);
 
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.725f, 0.22464f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.71036, 0.21f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.765f,0.22464f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.77964f,0.21f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.725f,0.15536f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.71036f,0.17f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.765f, 0.15536f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.77964f, 0.17f, 0.015f,
         0.05f, 0.42f, 0.19f);
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.765f, 0.15536f, 0.015f,
         0.05f, 0.42f, 0.19f);
 
     //drawing a bow
-    drawCircle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
         -0.745f, 0.15f, 0.013f,
         0.85f, 0.08f, 0.12f);
-    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation,
         -0.7515f, 0.15f,
         -0.710f, 0.17f,
         -0.710f, 0.13f,
         0.85f, 0.08f, 0.12f);
-    drawTriangle(shaderProgram, VAO, VBO, colorLocation,
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation,
         -0.7385f, 0.15f,
         -0.780f, 0.17f,
         -0.780f, 0.13f,
         0.85f, 0.08f, 0.12f);
 
-
-
-
+    
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation,
+        -0.98f, 0.53f, 0.20f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation,
+        -0.80f, 0.53f, 0.20f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation,
+        -0.90f, 0.53f, 0.20f);
     // The tree and gingerbread visitor sit in the home yard.
     drawChristmasTree(shaderProgram, VAO, VBO, colorLocation,
         -0.90f, -0.91f, 0.20f);
@@ -705,22 +741,22 @@ void drawChristmasHomeBase(
 
     // Presents sit on the snowy porch, on either side of the door.
     drawChristmasPresent(shaderProgram, VAO, VBO, colorLocation,
-        -0.85f, -0.39f, 0.085f, 0.78f, 0.12f, 0.15f);
+        -0.85f + HOME_BASE_DRAW_OFFSET_X, -0.39f, 0.085f, 0.78f, 0.12f, 0.15f);
     drawChristmasPresent(shaderProgram, VAO, VBO, colorLocation,
-        -0.62f, -0.39f, 0.085f, 0.10f, 0.48f, 0.26f);
+        -0.62f + HOME_BASE_DRAW_OFFSET_X, -0.39f, 0.085f, 0.10f, 0.48f, 0.26f);
 
     // Small round bulbs decorate the bushes without a connecting wire.
-    const float bulbColors[][3] = {
+    /*const float bulbColors[][3] = {
         { 0.95f, 0.12f, 0.14f }, { 1.0f, 0.76f, 0.12f },
         { 0.14f, 0.70f, 0.96f }, { 0.18f, 0.88f, 0.34f }
     };
     for (int i = 0; i < 7; ++i) {
         const float bulbX = -0.92f + i * 0.072f;
         const int color = i % 4;
-        drawCircle(shaderProgram, VAO, VBO, colorLocation,
+        drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation,
             bulbX, 0.665f, 0.010f,
             bulbColors[color][0], bulbColors[color][1], bulbColors[color][2]);
-    }
+    }*/
 }
 
 void renderChristmasMenu(
