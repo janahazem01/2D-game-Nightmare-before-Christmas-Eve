@@ -53,8 +53,7 @@ const char* worldFragmentShaderSource = R"(
     }
 )";
 
-GLuint compileWorldShader(GLenum type, const char* source)
-{
+GLuint compileWorldShader(GLenum type, const char* source){
     GLuint shader = glCreateShader(type);
 
     glShaderSource(shader, 1, &source, nullptr);
@@ -62,35 +61,24 @@ GLuint compileWorldShader(GLenum type, const char* source)
 
     GLint success = GL_FALSE;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-
-    if (!success)
-    {
+    if (!success){
         char infoLog[1024];
         glGetShaderInfoLog(shader, sizeof(infoLog), nullptr, infoLog);
 
-        std::cerr << "World shader compilation failed:\n"
-            << infoLog << '\n';
+        std::cerr << "World shader compilation failed:\n" << infoLog << '\n';
 
         glDeleteShader(shader);
         return 0;
     }
-
     return shader;
 }
 
-GLuint createWorldShaderProgram()
-{
-    GLuint vertexShader =
-        compileWorldShader(GL_VERTEX_SHADER, worldVertexShaderSource);
-
-    GLuint fragmentShader =
-        compileWorldShader(GL_FRAGMENT_SHADER, worldFragmentShaderSource);
-
-    if (vertexShader == 0 || fragmentShader == 0)
-    {
+GLuint createWorldShaderProgram(){
+    GLuint vertexShader = compileWorldShader(GL_VERTEX_SHADER, worldVertexShaderSource);
+    GLuint fragmentShader = compileWorldShader(GL_FRAGMENT_SHADER, worldFragmentShaderSource);
+    if (vertexShader == 0 || fragmentShader == 0){
         if (vertexShader != 0)
             glDeleteShader(vertexShader);
-
         if (fragmentShader != 0)
             glDeleteShader(fragmentShader);
 
@@ -106,26 +94,21 @@ GLuint createWorldShaderProgram()
     GLint success = GL_FALSE;
     glGetProgramiv(program, GL_LINK_STATUS, &success);
 
-    if (!success)
-    {
+    if (!success){
         char infoLog[1024];
         glGetProgramInfoLog(program, sizeof(infoLog), nullptr, infoLog);
 
-        std::cerr << "World shader linking failed:\n"
-            << infoLog << '\n';
+        std::cerr << "World shader linking failed:\n" << infoLog << '\n';
 
         glDeleteProgram(program);
         program = 0;
     }
-
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
-
     return program;
 }
-
-// Draw a rectangle using two triangles.
-void drawRect(
+//draw a rectangle using two triangles so 6 vertices 
+void drawRectangle(
     GLuint shaderProgram,
     GLuint VAO,
     GLuint VBO,
@@ -137,10 +120,8 @@ void drawRect(
     float r,
     float g,
     float b,
-    float a = 1.0f)
-{
-    float vertices[] =
-    {
+    float a = 1.0f){
+    float vertices[] = {
         xLeft,  yBottom,
         xRight, yBottom,
         xRight, yTop,
@@ -157,11 +138,8 @@ void drawRect(
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glBufferSubData(
-        GL_ARRAY_BUFFER,
-        0,
-        sizeof(vertices),
-        vertices);
+    //rectangle changes every call so we overwrite the data in the vbo
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
 
     glDrawArrays(GL_TRIANGLES, 0, 6);
 
@@ -193,7 +171,7 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
         }
 
         // Draw Card Quad
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawRectangle(shaderProgram, VAO, VBO, colorLocation,
             gameProgression.cards[i].xLeft, gameProgression.cards[i].yBottom,
             gameProgression.cards[i].xRight, gameProgression.cards[i].yTop,
             r, g, b);
@@ -207,21 +185,21 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
     }
 
     // Draw a compact coin panel with a clear label and prominent balance.
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         0.39f, 0.77f, 0.77f, 0.95f,
         0.08f, 0.11f, 0.16f, 0.94f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         0.39f, 0.77f, 0.405f, 0.95f,
         1.00f, 0.72f, 0.16f);
 
     // Layered square coin mark keeps the icon crisp at the game's resolution.
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         0.435f, 0.82f, 0.495f, 0.90f,
         0.70f, 0.42f, 0.08f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         0.442f, 0.83f, 0.488f, 0.89f,
         1.00f, 0.78f, 0.20f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         0.458f, 0.845f, 0.472f, 0.875f,
         1.00f, 0.90f, 0.52f);
 
@@ -298,7 +276,7 @@ void drawChristmasTree(
     float centerX, float baseY, float size)
 {
     const float trunkWidth = size * 0.10f;
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         centerX - trunkWidth, baseY, centerX + trunkWidth,
         baseY + size * 0.24f, 0.38f, 0.20f, 0.10f);
 
@@ -332,7 +310,7 @@ void drawChristmasTree(
         { 0.85f, 0.12f, 0.18f }
     };
     for (int i = 0; i < 3; ++i) {
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawRectangle(shaderProgram, VAO, VBO, colorLocation,
             ornamentX[i] - 0.012f, ornamentY[i] - 0.012f,
             ornamentX[i] + 0.012f, ornamentY[i] + 0.012f,
             ornamentColors[i][0], ornamentColors[i][1], ornamentColors[i][2]);
@@ -345,9 +323,9 @@ void renderChristmasMenu(
     double mouseX, double mouseY)
 {
     // Snowy ground and a quiet winter sky.
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         -1.0f, -1.0f, 1.0f, -0.76f, 0.72f, 0.86f, 0.94f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         -1.0f, -0.76f, 1.0f, -0.72f, 0.92f, 0.97f, 1.0f);
 
     // Layered evergreen silhouettes frame the menu.
@@ -362,17 +340,17 @@ void renderChristmasMenu(
         { -0.32f, -0.52f }, { 0.31f, -0.60f }
     };
     for (const auto& flake : snowflakes) {
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawRectangle(shaderProgram, VAO, VBO, colorLocation,
             flake[0] - 0.008f, flake[1] - 0.008f,
             flake[0] + 0.008f, flake[1] + 0.008f,
             0.85f, 0.95f, 1.0f);
     }
 
     // Dark spruce panel keeps the title and buttons readable over the snow.
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         -0.31f, -0.50f, 0.31f, 0.78f,
         0.035f, 0.12f, 0.13f, 0.96f);
-    drawRect(shaderProgram, VAO, VBO, colorLocation,
+    drawRectangle(shaderProgram, VAO, VBO, colorLocation,
         -0.31f, 0.74f, 0.31f, 0.78f,
         0.78f, 0.12f, 0.17f);
 
@@ -420,11 +398,11 @@ void renderChristmasMenu(
         const float r = !button.enabled ? 0.20f : (hovered ? 0.78f : 0.08f);
         const float g = !button.enabled ? 0.24f : (hovered ? 0.52f : 0.36f);
         const float b = !button.enabled ? 0.25f : (hovered ? 0.12f : 0.24f);
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawRectangle(shaderProgram, VAO, VBO, colorLocation,
             -0.24f, button.centerY - 0.065f,
             0.24f, button.centerY + 0.065f,
             0.83f, 0.68f, 0.30f);
-        drawRect(shaderProgram, VAO, VBO, colorLocation,
+        drawRectangle(shaderProgram, VAO, VBO, colorLocation,
             -0.225f, button.centerY - 0.050f,
             0.225f, button.centerY + 0.050f,
             r, g, b);
@@ -454,71 +432,52 @@ MenuCommand getMenuCommandAt(
     return MenuCommand::NONE;
 }
 
-int main()
-{
-    // 1. Initialize GLFW.
-    if (!glfwInit())
-    {
+int main(){
+    if (!glfwInit()){
         std::cerr << "Failed to initialize GLFW.\n";
         return -1;
     }
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(
-        GLFW_OPENGL_PROFILE,
-        GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     //glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
-    GLFWwindow* window = glfwCreateWindow(
-        WIDTH,
-        HEIGHT,
-        "Game World - Member 4 Progression & Economy",
-        nullptr,
-        nullptr);
-
-    if (!window)
-    {
+    GLFWwindow* window = glfwCreateWindow(WIDTH, HEIGHT, "Game World - Member 4 Progression & Economy", nullptr, nullptr);
+    if (!window){
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
         return -1;
     }
 
     glfwMakeContextCurrent(window);
-    glfwSwapInterval(1);
+	glfwSwapInterval(1); 
 
-    // 2. Initialize GLAD.
-    if (!gladLoadGLLoader(
-        reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
-    {
-        std::cerr << "Failed to initialize GLAD.\n";
-
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)){
+        std::cerr << "Failed to init GLAD. \n";
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
     }
 
     //glViewport(0, 0, WIDTH, HEIGHT);
-    int fbW, fbH;
-    glfwGetFramebufferSize(window, &fbW, &fbH);
-    applyViewport(fbW, fbH);
+    int framebufferWidth, framebufferHeight;
+    glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+    applyViewport(framebufferWidth, framebufferHeight);
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
     glfwSetMouseButtonCallback(window, mouseButtonCallback);
 
-    // 3. Initialize the world shader.
     GLuint worldShaderProgram = createWorldShaderProgram();
 
-    if (worldShaderProgram == 0)
-    {
+    if (worldShaderProgram == 0) {
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
     }
 
-    GLint colorLocation =
-        glGetUniformLocation(worldShaderProgram, "uColor");
+    GLint colorLocation = glGetUniformLocation(worldShaderProgram, "uColor");
 
-    // 4. Create the world VAO and VBO.
+    //world VAO and VBO
     GLuint worldVAO;
     GLuint worldVBO;
 
@@ -528,24 +487,16 @@ int main()
     glBindVertexArray(worldVAO);
     glBindBuffer(GL_ARRAY_BUFFER, worldVBO);
 
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        18 * sizeof(float),
-        nullptr,
-        GL_DYNAMIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, 18 * sizeof(float), nullptr, GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(
-        0, 2, GL_FLOAT, GL_FALSE,
-        2 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
 
     glEnableVertexAttribArray(0);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 
-    // 5. Initialize player rendering.
-    if (!initializePlayerGraphics())
-    {
+    if (!initializePlayerGraphics()){
         std::cerr << "Failed to initialize player graphics.\n";
 
         glDeleteBuffers(1, &worldVBO);
@@ -589,7 +540,6 @@ int main()
     int nextEnemyId = 1;
     WaveManager waveManager;
 
-    // Keyboard controls are handled by player.cpp.
     glfwSetKeyCallback(window, gameKeyCallback);
 
     // World colors.
@@ -609,9 +559,7 @@ int main()
     const float selectedG = 0.50f;
     const float selectedB = 0.35f;
 
-    //int hoveredLane = -1;
     int hoveredCard = -1;
-    //bool leftMouseWasDown = false;
     bool restartKeyWasDown = false;
     bool escapeWasDown = false;
     bool hasActiveGame = false;
@@ -631,16 +579,6 @@ int main()
         };
 
     double previousTime = glfwGetTime();
-
-    /*std::cout << "Controls:\n"
-        << "  Mouse click on Card: select troop type\n"
-        << "  Mouse click on Lane: place selected troop or toggle lane\n"
-        << "  1, 2, 3: choose a keyboard lane\n"
-        << "  SPACE: spawn a Melee player\n"
-        << "  W / UP: jump\n"
-        << "  S / DOWN: duck\n"
-        << "  R: restart after win or loss\n"
-        << "  ESC: exit\n";*/
     std::cout << "Controls:\n"
         << "  Click a lane: select / deselect it (several allowed)\n"
         << "  Click an unlocked card: place that troop in every selected lane\n"
@@ -649,7 +587,7 @@ int main()
         << "  R: restart after win or loss\n"
         << "  ESC: exit\n";
 
-    // 6. Main game loop.
+    //MAIN GAME LOOP
     while (!glfwWindowShouldClose(window))
     {
         double currentTime = glfwGetTime();
@@ -693,7 +631,7 @@ int main()
         }
         restartKeyWasDown = restartKeyDown;
 
-        // Get mouse position in normalized device coordinates.
+        //get mouse pos in ndc
         double mouseX;
         double mouseY;
 
@@ -717,7 +655,7 @@ int main()
         else
             hoveredLane = -1;
 
-        // The input callback records each click; the game loop handles it here.
+        //the input callback records each click the game loop handles it here
         const bool clicked = consumeLeftClick();
         if (clicked) {
             if (gameProgression.currentState != GameState::PLAYING) {
@@ -817,12 +755,12 @@ int main()
         }
         enforceLaneLocks(enemies);
 
-        // Clear the screen.
+        //clear the screen
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // Draw the background.
-        drawRect(
+        //draw the background
+        drawRectangle(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
             -1.0f, -1.0f, 1.0f, 1.0f,
             backgroundR, backgroundG, backgroundB);
@@ -836,7 +774,7 @@ int main()
             continue;
         }
 
-        // Draw lanes and show hover/selection states.
+        //draw lanes and show hover/selection states
         for (int i = 0; i < LANES; ++i)
         {
             float r = laneR;
@@ -858,7 +796,7 @@ int main()
                 b = selectedB;
             }
 
-            drawRect(
+            drawRectangle(
                 worldShaderProgram, worldVAO, worldVBO, colorLocation,
                 lanes[i].xStart,
                 lanes[i].yBottom,
@@ -869,7 +807,7 @@ int main()
             // Small marker on the left side of selected lanes.
             if (lanes[i].isSelected)
             {
-                drawRect(
+                drawRectangle(
                     worldShaderProgram, worldVAO, worldVBO, colorLocation,
                     lanes[i].xStart,
                     lanes[i].yBottom,
@@ -880,16 +818,16 @@ int main()
         }
 
         // Draw the player's home-base boundary.
-        drawRect(
+        drawRectangle(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X - 0.04f, -0.85f, HOME_BASE_EDGE_X, 0.85f,
+            homeBaseEdgeX - 0.04f, -0.85f, homeBaseEdgeX, 0.85f,
             //-0.90f, -0.85f, -0.86f, 0.85f,
             0.20f, 0.65f, 0.95f);
 
         // Draw the opposite boundary.
-        drawRect(
+        drawRectangle(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            ENEMY_ENTRY_X, -0.85f, ENEMY_ENTRY_X + 0.04f, 0.85f,
+            enemyEntryX, -0.85f, enemyEntryX + 0.04f, 0.85f,
             //0.84f, -0.85f, 0.88f, 0.85f,
             0.90f, 0.35f, 0.25f);
 
@@ -898,11 +836,11 @@ int main()
         {
             const float x = collectible.position.x;
             const float y = collectible.position.y + 0.055f;
-            drawRect(
+            drawRectangle(
                 worldShaderProgram, worldVAO, worldVBO, colorLocation,
                 x - 0.025f, y - 0.025f, x + 0.025f, y + 0.025f,
                 1.0f, 0.72f, 0.08f);
-            drawRect(
+            drawRectangle(
                 worldShaderProgram, worldVAO, worldVBO, colorLocation,
                 x - 0.008f, y - 0.020f, x + 0.008f, y + 0.020f,
                 1.0f, 0.90f, 0.38f);
@@ -923,7 +861,7 @@ int main()
         glfwSwapBuffers(window);
     }
 
-    // 7. Clean up graphics resources while the context still exists.
+    //clean up 
     textRenderer.cleanup();
     EnemyGraphics::cleanup();
     cleanupPlayerGraphics();

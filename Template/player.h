@@ -58,10 +58,3 @@ void update(float dt);
 bool initializePlayerGraphics();
 void render();
 void cleanupPlayerGraphics();
-
-// Keyboard input
-struct GLFWwindow;
-
-void keyCallback(
-    GLFWwindow* window,int key, int scancode,int action,int mods
-);

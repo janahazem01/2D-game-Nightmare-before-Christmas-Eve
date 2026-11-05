@@ -3,47 +3,53 @@
 #include "player.h"
 #include <iostream>
 
-//convert the purchase systems card type into the player systems type
-static bool toPlayerType(SelectedCard card, PlayerType& out){
-    switch (card){
-    case SelectedCard::MELEE:   out = PlayerType::Melee;   return true;
-    case SelectedCard::RANGED:  out = PlayerType::Ranged;  return true;
-    case SelectedCard::DEFENSE: out = PlayerType::Defense; return true;
-    default:                    return false;
-    }
-}
 
+//called when the player clicks an unlocked card
 int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard card){
+    //the card type and the player type are two different enums so convert one into the other
     PlayerType type;
-    if (!toPlayerType(card, type))
-        return 0;
-	//ensure a lane is selected before trying to place any player
-    bool anySelected = false;
-    for (int i = 0; i < LANES; ++i)
+    if (card == SelectedCard::MELEE)
+        type = PlayerType::Melee;
+    else if (card == SelectedCard::RANGED)
+        type = PlayerType::Ranged;
+    else if (card == SelectedCard::DEFENSE)
+        type = PlayerType::Defense;
+    else
+        return 0; //no card selectef
+
+    //a lane must be selected before we place anything
+    bool anyLaneSelected = false;
+    for (int i = 0; i < LANES; i++){
         if (lanes[i].isSelected)
-            anySelected = true;
-    if (!anySelected){
-        std::cout << "[PLACEMENT] Select a lane first.\n";
+            anyLaneSelected = true;
+    }
+    if (!anyLaneSelected){
+        std::cout << "Select a lane first.\n";
         return 0;
     }
-
     int placed = 0;
-    for (int i = 0; i < LANES; ++i){
+    for (int i = 0; i < LANES; i++) {
+        //never place in a lane that was not selected
         if (!lanes[i].isSelected)
-            continue;                                   
+            continue;
+        // tryPlacePlayer checks the coins if it fails we stop.
         if (!progression.tryPlacePlayer(card, i))
             break;
         spawnPlayer(type, i);
-        ++placed;
+        placed++;
     }
     return placed;
 }
-void enforceLaneLocks(std::vector<Enemy>& enemies){
-    for (Player& p : players)
-        if (p.lane >= 0 && p.lane < LANES)
-            p.position.y = laneY(p.lane);
 
-    for (Enemy& e : enemies)
-        if (e.lane >= 0 && e.lane < LANES)
-            e.position.y = laneY(e.lane);
+//players & enemies must stay in the lane they spawned in 
+//every frame we put their y back to the mddle of their own lane
+void enforceLaneLocks(std::vector<Enemy>& enemies){
+    for (int i = 0; i < (int)players.size(); i++){
+        if (players[i].lane >= 0 && players[i].lane < LANES)
+            players[i].position.y = laneY(players[i].lane);
+    }
+    for (int i = 0; i < (int)enemies.size(); i++){
+        if (enemies[i].lane >= 0 && enemies[i].lane < LANES)
+            enemies[i].position.y = laneY(enemies[i].lane);
+    }
 }
