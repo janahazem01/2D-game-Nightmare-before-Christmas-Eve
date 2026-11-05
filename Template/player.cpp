@@ -1,4 +1,6 @@
 #include "player.h"
+#include "Enemy.h"
+#include "Collision.h"
 #include "lane.h"
 #include "melee.h"
 #include "Ranged.h"
@@ -116,9 +118,10 @@ static void initializeHealthBar()
     glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 }
+
 static void drawHealthNumber(int health, float x, float y)
 {
-    // 7 lines that can form any digit
+    // 7 lines used to draw numbers
     float lines[] = {
         0, 1, 0, 1,1,1,   1, 1, 0, 1,1,1, // top
         1, 1, 0, 1,1,1,   1, 0.5f, 0, 1,1,1, // upper right
@@ -129,7 +132,7 @@ static void drawHealthNumber(int health, float x, float y)
         0, 0.5f, 0, 1,1,1,  1, 0.5f, 0, 1,1,1 // middle
     };
 
-    // Which lines each number needs
+    // Which lines to draw for each number
     int numbers[8][7] = {
         {1,1,1,1,1,1,0}, // 0
         {0,1,1,0,0,0,0}, // 1
@@ -144,65 +147,58 @@ static void drawHealthNumber(int health, float x, float y)
     if (health < 0) health = 0;
     if (health > 7) health = 7;
 
+    glUseProgram(playerShaderProgram);
+
     glBindVertexArray(healthVAO);
     glBindBuffer(GL_ARRAY_BUFFER, healthVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(lines), lines, GL_DYNAMIC_DRAW);
 
+    // Make the number larger
     glm::mat4 transform(1.0f);
-    transform = glm::translate(transform, glm::vec3(x, y, 0));
-    transform = glm::scale(transform, glm::vec3(0.012f, 0.02f, 1));
+    transform = glm::translate(transform, glm::vec3(x, y, 0.0f));
+    transform = glm::scale(transform, glm::vec3(0.035f, 0.055f, 1.0f));
 
     glUniformMatrix4fv(
         glGetUniformLocation(playerShaderProgram, "u_Transform"),
         1, GL_FALSE, glm::value_ptr(transform)
     );
 
+    // Yellow number
     glUniform4f(
         glGetUniformLocation(playerShaderProgram, "u_Tint"),
-        1, 1, 1, 1
+        1.0f, 1.0f, 0.0f, 1.0f
     );
 
     glUniform1f(
-        glGetUniformLocation(playerShaderProgram, "u_Damage"), 0
+        glGetUniformLocation(playerShaderProgram, "u_Damage"),
+        0.0f
     );
 
+    // Make lines thicker
+    glLineWidth(3.0f);
+
+    // Draw the number
     for (int i = 0; i < 7; i++)
     {
         if (numbers[health][i] == 1)
+        {
             glDrawArrays(GL_LINES, i * 2, 2);
+        }
     }
 
+    glLineWidth(1.0f);
     glBindVertexArray(0);
 }
+
 static void drawHealthBar(const Player& player)
 {
-    int maxHealth = 5;
-    if (player.type == PlayerType::Defense) maxHealth = 7;
-    float remaining = (float)player.health / (float)maxHealth;
-    if (remaining < 0.0f) remaining = 0.0f;
-    if (remaining > 1.0f) remaining = 1.0f;
-
     glUseProgram(playerShaderProgram);
-    glBindVertexArray(healthVAO);
-    GLint transformLocation = glGetUniformLocation(playerShaderProgram, "u_Transform");
-    GLint tintLocation = glGetUniformLocation(playerShaderProgram, "u_Tint");
-    GLint damageLocation = glGetUniformLocation(playerShaderProgram, "u_Damage");
-    glUniform1f(damageLocation, 0.0f);
 
-    glm::mat4 transform(1.0f);
-    transform = glm::translate(transform, glm::vec3(player.position.x - 0.035f, player.position.y + 0.15f, 0.0f));
-    transform = glm::scale(transform, glm::vec3(0.07f, 0.012f, 1.0f));
-    glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
-    glUniform4f(tintLocation, 1.0f, 0.0f, 0.0f, 1.0f);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-
-    glm::mat4 greenTransform(1.0f);
-    greenTransform = glm::translate(greenTransform, glm::vec3(player.position.x - 0.035f, player.position.y + 0.15f, 0.0f));
-    greenTransform = glm::scale(greenTransform, glm::vec3(0.07f * remaining, 0.012f, 1.0f));
-    glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(greenTransform));
-    glUniform4f(tintLocation, 0.0f, 1.0f, 0.0f, 1.0f);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
+    drawHealthNumber(
+        player.health,
+        player.position.x - 0.0175f,
+        player.position.y + 0.18f
+    );
 }
 
 void spawnPlayer(PlayerType type, int lane)
@@ -277,19 +273,17 @@ bool initializePlayerGraphics()
 
     return true;
 }
-void update(float dt)
+void update(float dt, const std::vector<Enemy>& enemies)
 {
     if (dt < 0.0f) dt = 0.0f;
     if (dt > 0.05f) dt = 0.05f;
+
     for (Player& player : players)
     {
-        if (player.health <= 0)
-        {
-            player.state = PlayerState::Dead;
-            continue;
-        }
+        if (player.health <= 0) { player.state = PlayerState::Dead; continue; }
         if (player.state == PlayerState::Dead) continue;
         if (player.lane < 0 || player.lane >= LANES) continue;
+
         player.animationTime += dt;
         if (player.state == PlayerState::Jumping || player.state == PlayerState::Ducking)
         {
@@ -300,22 +294,93 @@ void update(float dt)
                 player.state = PlayerState::Moving;
             }
         }
-        if (player.state == PlayerState::Moving || player.state == PlayerState::Jumping || player.state == PlayerState::Ducking)
+
+        // Collision always stops movement, regardless of jump/duck/attack state.
+        bool touchingEnemy = false;
+        for (const Enemy& enemy : enemies)
         {
-            player.position.x += player.speed * dt;
-            float rightLimit = lanes[player.lane].xEnd - 0.05f;
-            if (player.position.x > rightLimit) player.position.x = rightLimit;
+            if (enemy.health <= 0 || enemy.state == EnemyState::Dead) continue;
+            if (enemy.lane != player.lane) continue;
+            if (charactersCollide(player.position, enemy.position))
+            {
+                touchingEnemy = true;
+                break;
+            }
+        }
+        if (touchingEnemy) continue;
+
+        // Melee resumes walking after its opponent has died.
+        if (player.type == PlayerType::Melee && player.state == PlayerState::Attacking)
+            player.state = PlayerState::Moving;
+
+        if (player.state != PlayerState::Moving &&
+            player.state != PlayerState::Jumping &&
+            player.state != PlayerState::Ducking) continue;
+
+        float rightLimit = lanes[player.lane].xEnd - 0.05f;
+        float nextX = player.position.x + player.speed * dt;
+        if (nextX > rightLimit) nextX = rightLimit;
+
+        // Check the entire small movement in steps to prevent passing through.
+        // Every step uses the SAME Lab 3 triangle collision function.
+        float step = 0.001f;
+        while (player.position.x < nextX)
+        {
+            float testX = player.position.x + step;
+            if (testX > nextX) testX = nextX;
+            glm::vec2 testPosition(testX, player.position.y);
+            bool hit = false;
+            for (const Enemy& enemy : enemies)
+            {
+                if (enemy.health <= 0 || enemy.state == EnemyState::Dead) continue;
+                if (enemy.lane != player.lane) continue;
+                if (charactersCollide(testPosition, enemy.position))
+                {
+                    hit = true;
+                    break;
+                }
+            }
+            // Stop at the first touching position, so combat detects contact.
+            player.position.x = testX;
+            if (hit) break;
         }
     }
-    // Remove players that reached the right border.
+
+    // Original right-boundary removal logic.
     for (int i = 0; i < (int)players.size(); i++)
     {
+        if (players[i].lane < 0 || players[i].lane >= LANES) continue;
         if (players[i].position.x >= lanes[players[i].lane].xEnd - 0.05f)
         {
             players.erase(players.begin() + i);
             i--;
         }
     }
+}
+
+// Keep the old function for any other code that calls update(dt).
+// main.cpp uses the overload above so it can check enemy positions.
+void update(float dt)
+{
+    const std::vector<Enemy> noEnemies;
+    update(dt, noEnemies);
+}
+
+
+// Draw only a preview. This player is not added to the game or combat system.
+void renderDefensePreview(int lane, float x)
+{
+    if (playerShaderProgram == 0 || lane < 0 || lane >= LANES) return;
+    Player preview{};
+    preview.type = PlayerType::Defense;
+    preview.lane = lane;
+    preview.position = glm::vec2(x, laneY(lane));
+    preview.health = 7;
+    preview.speed = 0.0f;
+    preview.state = PlayerState::Moving;
+    glUseProgram(playerShaderProgram);
+    drawDefense(preview, playerShaderProgram);
+    glUseProgram(0);
 }
 
 void render()

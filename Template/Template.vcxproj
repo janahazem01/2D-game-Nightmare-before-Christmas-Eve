@@ -150,9 +150,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Collectible.cpp" />
     <ClCompile Include="defense.cpp" />
     <ClCompile Include="Enemy.cpp" />
-    <ClCompile Include="Collectible.cpp" />
     <ClCompile Include="ProgressionManager.cpp" />
     <ClCompile Include="WaveManager.cpp" />
     <ClCompile Include="TextRenderer.cpp" />
@@ -171,6 +171,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="collision.h" />
     <ClInclude Include="defense.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyRender.h" />

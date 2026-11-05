@@ -126,6 +126,7 @@ namespace EnemyGraphics {
         c = Context{};
     }
 
+    // Draw a rectangle using two triangles.
     inline void rect(const glm::vec2& origin, float scale,
         float left, float bottom, float right, float top,
         const glm::vec4& color) {
@@ -161,13 +162,75 @@ namespace EnemyGraphics {
         glBindVertexArray(0);
     }
 
-    // Change the enemy color based on its remaining health.
+    // Draw the enemy's health as a yellow number.
+    // Each digit is made of 7 small rectangles.
+    inline void drawHealthNumber(int health, float x, float y)
+    {
+        int numbers[8][7] = {
+            {1,1,1,1,1,1,0}, // 0
+            {0,1,1,0,0,0,0}, // 1
+            {1,1,0,1,1,0,1}, // 2
+            {1,1,1,1,0,0,1}, // 3
+            {0,1,1,0,0,1,1}, // 4
+            {1,0,1,1,0,1,1}, // 5
+            {1,0,1,1,1,1,1}, // 6
+            {1,1,1,0,0,0,0}  // 7
+        };
+
+        if (health < 0) health = 0;
+        if (health > 7) health = 7;
+
+        glm::vec4 yellow(1.0f, 1.0f, 0.0f, 1.0f);
+
+        float w = 0.035f;
+        float h = 0.055f;
+        float thickness = 0.005f;
+
+        glm::vec2 position(x, y);
+
+        // Top
+        if (numbers[health][0] == 1)
+            rect(position, 1.0f,
+                0, h - thickness, w, h, yellow);
+
+        // Upper right
+        if (numbers[health][1] == 1)
+            rect(position, 1.0f,
+                w - thickness, h / 2, w, h, yellow);
+
+        // Lower right
+        if (numbers[health][2] == 1)
+            rect(position, 1.0f,
+                w - thickness, 0, w, h / 2, yellow);
+
+        // Bottom
+        if (numbers[health][3] == 1)
+            rect(position, 1.0f,
+                0, 0, w, thickness, yellow);
+
+        // Lower left
+        if (numbers[health][4] == 1)
+            rect(position, 1.0f,
+                0, 0, thickness, h / 2, yellow);
+
+        // Upper left
+        if (numbers[health][5] == 1)
+            rect(position, 1.0f,
+                0, h / 2, thickness, h, yellow);
+
+        // Middle
+        if (numbers[health][6] == 1)
+            rect(position, 1.0f,
+                0, h / 2 - thickness / 2,
+                w, h / 2 + thickness / 2, yellow);
+    }
+
+    // Change enemy color based on remaining health.
     // Less health means a stronger red color.
     inline glm::vec4 getEnemyColor(const Enemy& e) {
 
         glm::vec4 color;
 
-        // Each enemy starts with its own normal color.
         if (e.type == EnemyType::Easy) {
             color = glm::vec4(0.45f, 0.72f, 0.46f, 1.0f);
         }
@@ -178,14 +241,10 @@ namespace EnemyGraphics {
             color = glm::vec4(0.70f, 0.54f, 0.34f, 1.0f);
         }
 
-        // Calculate how much health the enemy has lost.
         float healthRatio = (float)e.health / e.maxHealth;
         float damageRatio = 1.0f - healthRatio;
 
-        // Increase red as the enemy takes damage.
         color.r += (1.0f - color.r) * damageRatio;
-
-        // Decrease green and blue to make red stronger.
         color.g *= (1.0f - damageRatio);
         color.b *= (1.0f - damageRatio);
 
@@ -199,19 +258,18 @@ namespace EnemyGraphics {
         const glm::vec4 dark(.10f, .12f, .17f, 1.0f);
         const glm::vec4 metal(.65f, .70f, .76f, 1.0f);
         const glm::vec4 eye(1.0f, .95f, .55f, 1.0f);
-        const glm::vec4 barBack(.35f, .08f, .08f, 1.0f);
-        const glm::vec4 barFill(.25f, .90f, .32f, 1.0f);
         const glm::vec4 flash(1.0f, .85f, .25f, 1.0f);
 
-        // Get the enemy color based on its current health.
+        // Enemy color changes as health decreases.
         glm::vec4 base = getEnemyColor(e);
 
-        const float s = e.type == EnemyType::Hard ? 1.20f : 1.0f;
+        const float s =
+            e.type == EnemyType::Hard ? 1.20f : 1.0f;
 
         const auto part = [&](float l, float b, float r,
             float t, const glm::vec4& c) {
-            rect(e.position, s, l, b, r, t, c);
-        };
+                rect(e.position, s, l, b, r, t, c);
+            };
 
         // Enemy legs
         part(-.047f, -.093f, -.008f, -.075f, dark);
@@ -263,18 +321,15 @@ namespace EnemyGraphics {
             part(-.125f, .018f, -.105f, .052f, flash);
         }
 
-        // Draw the enemy health bar.
-        const float barY =
-            e.type == EnemyType::Hard ? .175f : .155f;
+        // Draw health number instead of health bar.
+        float numberY =
+            e.type == EnemyType::Hard ? 0.21f : 0.18f;
 
-        part(-.059f, barY, .059f, barY + .017f, barBack);
-
-        // The green bar becomes smaller as health decreases.
-        float ratio = (float)e.health / e.maxHealth;
-
-        part(-.059f, barY,
-            -.059f + .118f * ratio,
-            barY + .017f, barFill);
+        drawHealthNumber(
+            e.health,
+            e.position.x - 0.0175f,
+            e.position.y + numberY
+        );
     }
 
     inline void drawProjectile(const EnemyProjectile& p) {
@@ -292,4 +347,5 @@ namespace EnemyGraphics {
             -.016f, -.003f, -.004f, .003f,
             glm::vec4(1.0f));
     }
-}
+
+} // namespace EnemyGraphics
