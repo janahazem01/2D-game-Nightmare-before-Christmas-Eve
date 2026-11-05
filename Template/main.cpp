@@ -388,15 +388,15 @@ void drawTopFence(
     float left, float right)
 {
     const float fenceBottom = 0.555f;
-    const float fenceTop = 0.615f;
+    const float fenceTop = 0.665f;
     const float postWidth = 0.045f;
 
     // Two wooden rails connect the evenly spaced fence posts.
     drawRect(shaderProgram, VAO, VBO, colorLocation,
-        left, 0.565f, right, 0.583f,
+        left, 0.59f, right, 0.608f,
         0.34f, 0.17f, 0.09f);
     drawRect(shaderProgram, VAO, VBO, colorLocation,
-        left, 0.595f, right, 0.611f,
+        left, 0.635f, right, 0.651f,
         0.42f, 0.23f, 0.12f);
 
     for (float x = left; x <= right; x += 0.19f) {
