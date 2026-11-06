@@ -260,11 +260,9 @@ std::vector<MenuButton> getMenuButtons(
 
     if (state == GameState::PAUSED)
         return {
-            { "CONTINUE", MenuCommand::CONTINUE, 0.32f, true },
-            { "NEW GAME", MenuCommand::NEW_GAME, 0.15f, true },
-            { "OPTIONS", MenuCommand::OPTIONS, -0.02f, true },
-            { "CREDITS", MenuCommand::CREDITS, -0.19f, true },
-            { "MAIN MENU", MenuCommand::MAIN_MENU, -0.36f, true }
+            { "CONTINUE", MenuCommand::CONTINUE, 0.20f, true },
+            { "RESTART", MenuCommand::NEW_GAME, 0.00f, true },
+            { "MAIN MENU", MenuCommand::MAIN_MENU, -0.20f, true }
     };
 
     if (state == GameState::LOST || state == GameState::WIN)
@@ -274,12 +272,11 @@ std::vector<MenuButton> getMenuButtons(
             { "EXIT", MenuCommand::EXIT, -0.20f, true }
     };
 
+    // Initial main menu: only START and EXIT.
+    // START uses the existing PLAY command to reset and launch gameplay.
     return {
-        { "PLAY", MenuCommand::PLAY, 0.38f, true },
-        { "CONTINUE", MenuCommand::CONTINUE, 0.21f, hasActiveGame },
-        { "OPTIONS", MenuCommand::OPTIONS, 0.04f, true },
-        { "CREDITS", MenuCommand::CREDITS, -0.13f, true },
-        { "EXIT", MenuCommand::EXIT, -0.30f, true }
+        { "START", MenuCommand::PLAY, 0.15f, true },
+        { "EXIT", MenuCommand::EXIT, -0.15f, true }
     };
 }
 
@@ -1165,9 +1162,7 @@ int main()
                     menuPage = MenuPage::CREDITS;
                     break;
                 case MenuCommand::MAIN_MENU:
-                    if (gameProgression.currentState == GameState::LOST ||
-                        gameProgression.currentState == GameState::WIN)
-                        hasActiveGame = false;
+                    hasActiveGame = false;
                     gameProgression.currentState = GameState::MAIN_MENU;
                     menuPage = MenuPage::MAIN;
                     break;
