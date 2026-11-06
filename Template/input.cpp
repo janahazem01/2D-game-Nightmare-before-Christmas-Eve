@@ -9,11 +9,11 @@ extern ProgressionManager gameProgression;
 int hoveredLane = -1;
 
 static bool leftClickPending = false;
-static int vpX = 0, vpY = 0, vpW = WIDTH, vpH = HEIGHT;   //viewport in framebuffer pixels
+const float jumpDuration = 0.55f;
+const float duckDuration = 0.45f;
 
 //the callback only records the event the game loop decides what to do 
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods) {
-    (void)window; (void)mods;
     if (button != GLFW_MOUSE_BUTTON_LEFT)
         return;
     if (action == GLFW_PRESS)
@@ -25,60 +25,33 @@ bool consumeLeftClick() {
     leftClickPending = false;
     return clicked;
 }
-
-// Largest 4:3 rectangle that fits in the window, centered. Bars fill the rest.
-/*void applyViewport(int fbWidth, int fbHeight)
-{
-    if (fbWidth <= 0 || fbHeight <= 0)      // minimized window
-        return;
-
-    const float aspect = static_cast<float>(WIDTH) / HEIGHT;
-    vpW = fbWidth;
-    vpH = static_cast<int>(fbWidth / aspect);
-    if (vpH > fbHeight)
-    {
-        vpH = fbHeight;
-        vpW = static_cast<int>(fbHeight * aspect);
-    }
-    vpX = (fbWidth - vpW) / 2;
-    vpY = (fbHeight - vpH) / 2;
-    glViewport(vpX, vpY, vpW, vpH);
-}*/
 void applyViewport(int fbWidth, int fbHeight) {
-    if (fbWidth <= 0 || fbHeight <= 0) //minimized window
+    if (fbWidth <= 0 || fbHeight <= 0) //window minimized
         return;
-    vpX = 0;  vpY = 0;
-    vpW = fbWidth;  vpH = fbHeight; //fill the whole window
-    glViewport(vpX, vpY, vpW, vpH);
+    glViewport(0, 0, fbWidth, fbHeight);
 }
 void framebufferSizeCallback(GLFWwindow* window, int width, int height) {
-    (void)window;
     applyViewport(width, height);
 }
 
 void getMouseNDC(GLFWwindow* window, double& x, double& y) {
-    double cx, cy;
-    glfwGetCursorPos(window, &cx, &cy); //window coordnates origin topleft
-    int winW, winH, fbW, fbH;
-    glfwGetWindowSize(window, &winW, &winH);
-    glfwGetFramebufferSize(window, &fbW, &fbH);
-    if (winW <= 0 || winH <= 0 || vpW <= 0 || vpH <= 0)
-    {
-        x = y = -2.0; //outside 
+    double mouseX, mouseY;
+    glfwGetCursorPos(window, &mouseX, &mouseY);
+
+    int windowWidth, windowHeight;
+    glfwGetWindowSize(window, &windowWidth, &windowHeight);
+
+    if (windowWidth <= 0 || windowHeight <= 0) {
+        x = -2.0; //outside the screen so nothing gets hovered 
+        y = -2.0;
         return;
     }
-
-    // window coordinates framebuffer pixels
-    double px = cx * fbW / winW;
-    double py = cy * fbH / winH;
-
-    double viewportTop = fbH - vpY - vpH; //top edge of viewport top left origin
-    x = 2.0 * (px - vpX) / vpW - 1.0;
-    y = 1.0 - 2.0 * (py - viewportTop) / vpH; // y flipped
+    x = (2.0 * mouseX) / windowWidth - 1.0; 
+    y = 1.0 - (2.0 * mouseY) / windowHeight; //flipped
 }
 
 void updateHoveredLane(double ndcX, double ndcY) {
-    hoveredLane = laneAtPoint(static_cast<float>(ndcX), static_cast<float>(ndcY));
+    hoveredLane = laneAtPoint((float)ndcX, (float)ndcY);
 }
 
 void toggleLane(int lane) {
@@ -91,8 +64,6 @@ void clearLaneSelection() {
     for (int i = 0; i < LANES; ++i)
         lanes[i].isSelected = false;
 }
-constexpr float JUMP_DURATION = 0.55f;
-constexpr float DUCK_DURATION = 0.45f;
 
 //the player system reads the state through this func
 MovementState movementStateOf(const Player& player) {
@@ -101,67 +72,41 @@ MovementState movementStateOf(const Player& player) {
     return MovementState::Standing;
 }
 
-static void applyMovementCommand(PlayerState action, float duration) {
-    for (Player& p : players)
+void applyMovementCommand(PlayerState action, float duration) {
+    for (int i = 0; i < (int)players.size(); i++)
     {
+        Player& p = players[i];
         if (p.health <= 0 || p.state == PlayerState::Dead)
             continue;
-        if (p.lane < 0 || p.lane >= LANES || !lanes[p.lane].isSelected)
-            continue;//only selected lanes
-        if (p.type == PlayerType::Defense)
-            continue;//defense doesn't jump or duck
+        if (p.lane < 0 || p.lane >= LANES)
+            continue;
+        if (!lanes[p.lane].isSelected)// only selected lanes
+            continue;
+        if (p.type == PlayerType::Defense)//defense doesnt jump or duck
+            continue;
         if (p.state == PlayerState::Jumping || p.state == PlayerState::Ducking)
-            continue;//can't restart midaction
-
+            continue;// already doing one
         p.state = action;
         p.actionTimer = duration;
     }
 }
 
-//only reacts to press not release or repeat 
-//void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
-//{
-//    (void)scancode; (void)mods;
-//    if (action != GLFW_PRESS)
-//        return;
-//    if (key == GLFW_KEY_ESCAPE){
-//		glfwSetWindowShouldClose(window, true); //pause menu
-//        return;
-//    }
-//    if (gameProgression.currentState != GameState::PLAYING)
-//        return;
-//    if (key == GLFW_KEY_W || key == GLFW_KEY_UP)
-//        applyMovementCommand(PlayerState::Jumping, JUMP_DURATION);
-//    if (key == GLFW_KEY_S || key == GLFW_KEY_DOWN)
-//        applyMovementCommand(PlayerState::Ducking, DUCK_DURATION);
-//}
 
-
-void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
-{
-    (void)scancode; (void)mods;
+void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods){
     if (action != GLFW_PRESS)
         return;
-
-    if (key == GLFW_KEY_ESCAPE)
-    {
+    if (key == GLFW_KEY_ESCAPE){
         glfwSetWindowShouldClose(window, true);
         return;
     }
-
     if (gameProgression.currentState != GameState::PLAYING)
         return;
 
-    // Jump using W or UP arrow
-    if (key == GLFW_KEY_W || key == GLFW_KEY_UP)
-    {
-        applyMovementCommand(PlayerState::Jumping, JUMP_DURATION);
+    if (key == GLFW_KEY_W || key == GLFW_KEY_UP){
+        applyMovementCommand(PlayerState::Jumping, jumpDuration);
     }
-
-    // Duck using S or DOWN arrow
-    if (key == GLFW_KEY_S || key == GLFW_KEY_DOWN)
-    {
-        applyMovementCommand(PlayerState::Ducking, DUCK_DURATION);
+    if (key == GLFW_KEY_S || key == GLFW_KEY_DOWN){
+        applyMovementCommand(PlayerState::Ducking, duckDuration);
     }
 
 }

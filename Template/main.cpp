@@ -1313,7 +1313,7 @@ int main()
 
         // Leave a stone-tiled strip beside the lanes for the future home base.
         drawStonePath(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            -0.98f, HOME_BASE_EDGE_X - 0.04f,
+            -0.98f, homeBaseEdgeX - 0.04f,
             lanes[LANES - 1].yBottom, lanes[0].yTop);
 
         drawChristmasHomeBase(worldShaderProgram, worldVAO, worldVBO,
@@ -1321,31 +1321,31 @@ int main()
 
         // Snow caps the outside edges and forms a raised divider between lanes.
         drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[0].yTop, true);
+            homeBaseEdgeX, enemyEntryX, lanes[0].yTop, true);
         for (int i = 1; i < LANES; ++i) {
             drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-                HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[i].yTop, true);
+                homeBaseEdgeX, enemyEntryX, lanes[i].yTop, true);
         }
         drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[LANES - 1].yBottom, false);
+            homeBaseEdgeX, enemyEntryX, lanes[LANES - 1].yBottom, false);
 
         // A small timber fence sits above the snowy playfield.
         drawTopFence(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X, ENEMY_ENTRY_X);
+            homeBaseEdgeX, enemyEntryX);
 
         // Draw the player's home-base boundary.
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X - 0.04f, lanes[LANES - 1].yBottom,
-            HOME_BASE_EDGE_X, lanes[0].yTop + 0.10f,
+            homeBaseEdgeX - 0.04f, lanes[LANES - 1].yBottom,
+            homeBaseEdgeX, lanes[0].yTop + 0.10f,
             //-0.90f, -0.85f, -0.86f, 0.85f,
             0.20f, 0.65f, 0.95f);
 
         // Draw the opposite boundary.
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            ENEMY_ENTRY_X, lanes[LANES - 1].yBottom,
-            ENEMY_ENTRY_X + 0.04f, lanes[0].yTop + 0.10f,
+            enemyEntryX, lanes[LANES - 1].yBottom,
+            enemyEntryX + 0.04f, lanes[0].yTop + 0.10f,
             //0.84f, -0.85f, 0.88f, 0.85f,
             0.90f, 0.35f, 0.25f);
 

@@ -120,14 +120,19 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>E:\Jana\devtools\freetype\include\freetype2;C:\Users\hazem\source\repos\janahazem01\Graphics\Template\include;C:\Users\hazem\source\repos\janahazem01\Graphics\Template\External\include;C:\Users\hazem\source\repos\janahazem01\Graphics\Template</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\Users\Administrator\devtools\freetype-2.15.0\include;C:\Users\Administrator\devtools\freetype-2.15.0\devel;C:\Users\Administrator\devtools\freetype\include\freetype2;C:\Users\Administrator\source\repos\Graphics\Template\include\glad;C:\Users\Administrator\source\repos\Graphics\Template\include;C:\Users\Administrator\source\repos\Graphics\Template;C:\Users\Administrator\source\repos\Graphics\Template\External\include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>E:\Jana\devtools\freetype\lib;C:\Users\hazem\source\repos\janahazem01\Graphics\Template\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>glfw3.lib;opengl32.lib;freetype.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>C:\Users\Administrator\source\repos\Graphics\Template\lib;C:\Users\Administrator\devtools\freetype-2.15.0\build\Release;C:\Users\Administrator\devtools\freetype\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>freetype.lib;
+glfw3.lib;
+Gdi32.lib
+;User32.lib
+;Shell32.lib
+;opengl32.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -138,15 +143,20 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>E:\Jana\devtools\freetype\include\freetype2;C:\Users\hazem\source\repos\janahazem01\Graphics\Template\include;C:\Users\hazem\source\repos\janahazem01\Graphics\Template\External\include;C:\Users\hazem\source\repos\janahazem01\Graphics\Template</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\Users\Administrator\devtools\freetype-2.15.0\include;C:\Users\Administrator\devtools\freetype-2.15.0\devel;C:\Users\Administrator\devtools\freetype\include\freetype2;C:\Users\Administrator\source\repos\Graphics\Template\include\glad;C:\Users\Administrator\source\repos\Graphics\Template\include;C:\Users\Administrator\source\repos\Graphics\Template;C:\Users\Administrator\source\repos\Graphics\Template\External\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>E:\Jana\devtools\freetype\lib;C:\Users\hazem\source\repos\janahazem01\Graphics\Template\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>glfw3.lib;opengl32.lib;freetype.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>C:\Users\Administrator\source\repos\Graphics\Template\lib;C:\Users\Administrator\devtools\freetype-2.15.0\build\Release;C:\Users\Administrator\devtools\freetype\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>freetype.lib;
+glfw3.lib;
+Gdi32.lib
+;User32.lib
+;Shell32.lib
+;opengl32.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
