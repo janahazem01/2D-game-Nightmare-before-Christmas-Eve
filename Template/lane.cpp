@@ -1,24 +1,19 @@
+
 #include "lane.h"
 
 Lane lanes[LANES] = {
-    {1, HOME_BASE_EDGE_X, ENEMY_ENTRY_X, FIRST_LANE_TOP - 1 * LANE_HEIGHT, FIRST_LANE_TOP - 0 * LANE_HEIGHT, false},
-    {2, HOME_BASE_EDGE_X, ENEMY_ENTRY_X, FIRST_LANE_TOP - 2 * LANE_HEIGHT, FIRST_LANE_TOP - 1 * LANE_HEIGHT, false},
-    {3, HOME_BASE_EDGE_X, ENEMY_ENTRY_X, FIRST_LANE_TOP - 3 * LANE_HEIGHT, FIRST_LANE_TOP - 2 * LANE_HEIGHT, false}
+    {1, homeBaseEdgeX, enemyEntryX, 0.05f, 0.55f, false},
+    {2, homeBaseEdgeX, enemyEntryX, -0.45f, 0.05f, false},
+    {3, homeBaseEdgeX, enemyEntryX, -0.95f, -0.45f, false}
 };
-
-float laneY(int lane)
-{
-    if (lane < 0 || lane >= LANES)
-        return 0.0f;
+float laneY(int lane) {
     return (lanes[lane].yBottom + lanes[lane].yTop) / 2.0f;
 }
-int laneAtPoint(float x, float y)
-{
-    for (int i = 0; i < LANES; ++i)
-    {
-        if (x >= lanes[i].xStart && x <= lanes[i].xEnd &&
-            y >= lanes[i].yBottom && y < lanes[i].yTop)
+
+int laneAtPoint(float x, float y) {
+    for (int i = 0; i < LANES; i++) {
+        if (x >= lanes[i].xStart && x <= lanes[i].xEnd && y >= lanes[i].yBottom && y < lanes[i].yTop)
             return i;
     }
-    return -1;
+    return -1; 
 }

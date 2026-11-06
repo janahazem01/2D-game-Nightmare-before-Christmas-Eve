@@ -4,7 +4,7 @@
 
 bool enemyReachedHomeBase(const Enemy& enemy)
 {
-    return enemy.position.x <= HOME_BASE_EDGE_X;
+    return enemy.position.x <= homeBaseEdgeX;
 }
 WaveManager::WaveManager()
     : currentWave(1),

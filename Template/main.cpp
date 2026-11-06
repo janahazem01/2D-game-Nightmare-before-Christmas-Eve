@@ -67,18 +67,13 @@ GLuint compileWorldShader(GLenum type, const char* source)
     GLint success = GL_FALSE;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
 
-    if (!success)
-    {
-        char infoLog[1024];
-        glGetShaderInfoLog(shader, sizeof(infoLog), nullptr, infoLog);
-
-        std::cerr << "World shader compilation failed:\n"
-            << infoLog << '\n';
-
-        glDeleteShader(shader);
-        return 0;
+    if (!success) {
+        char infoLog[512];
+        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
+        std::cerr << "Shader compile error ("
+            << (type == GL_VERTEX_SHADER ? "vertex" : "fragment")
+            << "):\n" << infoLog << std::endl;
     }
-
     return shader;
 }
 
@@ -112,7 +107,7 @@ GLuint createWorldShaderProgram()
 
     if (!success)
     {
-        char infoLog[1024];
+        char infoLog[512];
         glGetProgramInfoLog(program, sizeof(infoLog), nullptr, infoLog);
 
         std::cerr << "World shader linking failed:\n"
@@ -178,18 +173,18 @@ void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
 
     for (int i = 0; i < 3; i++) {
         bool unlocked = gameProgression.isCardUnlocked(gameProgression.cards[i].type);
-        float r = 0.20f, g = 0.20f, b = 0.20f; 
+        float r = 0.20f, g = 0.20f, b = 0.20f;
 
         if (unlocked) {
             if (gameProgression.currentSelectedCard == gameProgression.cards[i].type) {
-                r = 1.00f; g = 0.84f; b = 0.00f; 
+                r = 1.00f; g = 0.84f; b = 0.00f;
             }
             else if (i == hoveredCardIndex) {
-                r = 0.95f; g = 0.95f; b = 0.40f; 
+                r = 0.95f; g = 0.95f; b = 0.40f;
             }
             else {
-                if (i == 0) { r = 0.85f; g = 0.45f; b = 0.15f; } 
-                if (i == 1) { r = 0.25f; g = 0.55f; b = 0.85f; } 
+                if (i == 0) { r = 0.85f; g = 0.45f; b = 0.15f; }
+                if (i == 1) { r = 0.25f; g = 0.55f; b = 0.85f; }
                 if (i == 2) { r = 0.35f; g = 0.75f; b = 0.35f; }
             }
         }
@@ -938,13 +933,17 @@ int main()
     const float laneG = 0.73f;
     const float laneB = 0.84f;
 
-    const float hoverR = 0.68f;
-    const float hoverG = 0.81f;
-    const float hoverB = 0.91f;
 
-    const float selectedR = 0.63f;
-    const float selectedG = 0.82f;
-    const float selectedB = 0.78f;
+    const float hoverR = 0.30f;
+    const float hoverG = 0.52f;
+    const float hoverB = 0.72f;
+
+
+
+    const float selectedR = 0.30f;
+    const float selectedG = 0.74f;
+    const float selectedB = 0.57f;
+
 
     int hoveredCard = -1;
     bool restartKeyWasDown = false;
@@ -1198,34 +1197,34 @@ int main()
         }
 
         drawStonePath(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            -0.98f, HOME_BASE_EDGE_X - 0.04f,
+            -0.98f, homeBaseEdgeX - 0.04f,
             lanes[LANES - 1].yBottom, lanes[0].yTop);
 
         drawChristmasHomeBase(worldShaderProgram, worldVAO, worldVBO,
             colorLocation);
 
         drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[0].yTop, true);
+            homeBaseEdgeX, enemyEntryX, lanes[0].yTop, true);
         for (int i = 1; i < LANES; ++i) {
             drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-                HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[i].yTop, true);
+                homeBaseEdgeX, enemyEntryX, lanes[i].yTop, true);
         }
         drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X, ENEMY_ENTRY_X, lanes[LANES - 1].yBottom, false);
+            homeBaseEdgeX, enemyEntryX, lanes[LANES - 1].yBottom, false);
 
         drawTopFence(worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X, ENEMY_ENTRY_X);
+            homeBaseEdgeX, enemyEntryX);
 
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            HOME_BASE_EDGE_X - 0.04f, lanes[LANES - 1].yBottom,
-            HOME_BASE_EDGE_X, lanes[0].yTop + 0.10f,
+            homeBaseEdgeX - 0.04f, lanes[LANES - 1].yBottom,
+            homeBaseEdgeX, lanes[0].yTop + 0.10f,
             0.20f, 0.65f, 0.95f);
 
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
-            ENEMY_ENTRY_X, lanes[LANES - 1].yBottom,
-            ENEMY_ENTRY_X + 0.04f, lanes[0].yTop + 0.10f,
+            enemyEntryX, lanes[LANES - 1].yBottom,
+            enemyEntryX + 0.04f, lanes[0].yTop + 0.10f,
             0.90f, 0.35f, 0.25f);
 
         for (const Collectible& collectible : collectibles)
