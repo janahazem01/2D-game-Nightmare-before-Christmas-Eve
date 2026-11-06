@@ -59,7 +59,10 @@ void WaveManager::update(float dt, std::vector<Enemy>& enemies, int& nextEnemyId
     ++enemiesSpawnedThisWave;
     ++enemiesAlive;
 
-    spawnTimer = SPAWN_INTERVAL;
+    if (currentWave == 3)
+        spawnTimer = 4.0f;
+    else
+        spawnTimer = SPAWN_INTERVAL;
 
     if (enemiesSpawnedThisWave == wave.size())
     {

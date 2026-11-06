@@ -272,8 +272,13 @@ int main()
 
                 switch (command) {
                 case MenuCommand::PLAY:
-                    gameProgression.currentState = GameState::CUTSCENE;
-                    startCutscene();
+                    if (gameProgression.currentState == GameState::LOST || gameProgression.currentState == GameState::WIN) {
+                        resetGame();
+                    }
+                    else {
+                        gameProgression.currentState = GameState::CUTSCENE;
+                        startCutscene();
+                    }
                     menuPage = MenuPage::MAIN;
                     break;
                 case MenuCommand::NEW_GAME:
@@ -391,17 +396,17 @@ int main()
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation,-1.0f, -1.0f, 1.0f, 1.0f,backgroundR, backgroundG, backgroundB);
+        drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, -1.0f, -1.0f, 1.0f, 1.0f, backgroundR, backgroundG, backgroundB);
 
         if (gameProgression.currentState == GameState::CUTSCENE)
         {
-            drawCutscene(worldShaderProgram, worldVAO, worldVBO,colorLocation, textRenderer);
+            drawCutscene(worldShaderProgram, worldVAO, worldVBO, colorLocation, textRenderer);
             glfwSwapBuffers(window);
             continue;
         }
 
         if (gameProgression.currentState != GameState::PLAYING) {
-            renderChristmasMenu(worldShaderProgram, worldVAO, worldVBO, colorLocation,gameProgression.currentState, menuPage, hasActiveGame,mouseX, mouseY);
+            renderChristmasMenu(worldShaderProgram, worldVAO, worldVBO, colorLocation, gameProgression.currentState, menuPage, hasActiveGame, mouseX, mouseY);
             glfwSwapBuffers(window);
             continue;
         }
@@ -436,32 +441,32 @@ int main()
 
             if (lanes[i].isSelected)
             {
-                drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation,lanes[i].xStart,lanes[i].yBottom,lanes[i].xStart + 0.025f,lanes[i].yTop,0.95f, 0.65f, 0.20f);
+                drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, lanes[i].xStart, lanes[i].yBottom, lanes[i].xStart + 0.025f, lanes[i].yTop, 0.95f, 0.65f, 0.20f);
             }
         }
 
-        drawStonePath(worldShaderProgram, worldVAO, worldVBO, colorLocation,-0.98f, homeBaseEdgeX - 0.04f,lanes[LANES - 1].yBottom, lanes[0].yTop);
+        drawStonePath(worldShaderProgram, worldVAO, worldVBO, colorLocation, -0.98f, homeBaseEdgeX - 0.04f, lanes[LANES - 1].yBottom, lanes[0].yTop);
 
-        drawChristmasHomeBase(worldShaderProgram, worldVAO, worldVBO,colorLocation);
+        drawChristmasHomeBase(worldShaderProgram, worldVAO, worldVBO, colorLocation);
 
-        drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,homeBaseEdgeX, enemyEntryX, lanes[0].yTop, true);
+        drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation, homeBaseEdgeX, enemyEntryX, lanes[0].yTop, true);
         for (int i = 1; i < LANES; ++i) {
-            drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,homeBaseEdgeX, enemyEntryX, lanes[i].yTop, true);
+            drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation, homeBaseEdgeX, enemyEntryX, lanes[i].yTop, true);
         }
-        drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation,homeBaseEdgeX, enemyEntryX, lanes[LANES - 1].yBottom, false);
+        drawSnowbank(worldShaderProgram, worldVAO, worldVBO, colorLocation, homeBaseEdgeX, enemyEntryX, lanes[LANES - 1].yBottom, false);
 
-        drawTopFence(worldShaderProgram, worldVAO, worldVBO, colorLocation,homeBaseEdgeX, enemyEntryX);
+        drawTopFence(worldShaderProgram, worldVAO, worldVBO, colorLocation, homeBaseEdgeX, enemyEntryX);
 
-        drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation,homeBaseEdgeX - 0.04f, lanes[LANES - 1].yBottom,homeBaseEdgeX, lanes[0].yTop + 0.10f,0.20f, 0.65f, 0.95f);
+        drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, homeBaseEdgeX - 0.04f, lanes[LANES - 1].yBottom, homeBaseEdgeX, lanes[0].yTop + 0.10f, 0.20f, 0.65f, 0.95f);
 
-        drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation,enemyEntryX, lanes[LANES - 1].yBottom,enemyEntryX + 0.04f, lanes[0].yTop + 0.10f, 0.90f, 0.35f, 0.25f);
+        drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, enemyEntryX, lanes[LANES - 1].yBottom, enemyEntryX + 0.04f, lanes[0].yTop + 0.10f, 0.90f, 0.35f, 0.25f);
 
         for (const Collectible& collectible : collectibles)
         {
             const float x = collectible.position.x;
             const float y = collectible.position.y + 0.055f;
-            drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation,x - 0.025f, y - 0.025f, x + 0.025f, y + 0.025f,1.0f, 0.72f, 0.08f);
-            drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation,x - 0.008f, y - 0.020f, x + 0.008f, y + 0.020f,1.0f, 0.90f, 0.38f);
+            drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, x - 0.025f, y - 0.025f, x + 0.025f, y + 0.025f, 1.0f, 0.72f, 0.08f);
+            drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, x - 0.008f, y - 0.020f, x + 0.008f, y + 0.020f, 1.0f, 0.90f, 0.38f);
         }
 
         render();
@@ -475,7 +480,7 @@ int main()
             {
                 const float previewX = (float)mouseX;
                 const float previewY = laneY(lane);
-                drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, previewX - 0.035f, previewY - 0.035f,previewX + 0.035f, previewY + 0.035f,0.95f, 0.75f, 0.20f);
+                drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, previewX - 0.035f, previewY - 0.035f, previewX + 0.035f, previewY + 0.035f, 0.95f, 0.75f, 0.20f);
             }
         }
 
@@ -484,12 +489,12 @@ int main()
         for (const EnemyProjectile& projectile : enemyProjectiles)
             EnemyGraphics::drawProjectile(projectile);
 
-        renderMember4UI(worldShaderProgram, worldVAO, worldVBO,colorLocation, hoveredCard, waveManager.currentWave);
+        renderMember4UI(worldShaderProgram, worldVAO, worldVBO, colorLocation, hoveredCard, waveManager.currentWave);
 
         if (placementErrorTimer > 0.0f && !placementErrorMessage.empty())
         {
             drawRect(worldShaderProgram, worldVAO, worldVBO, colorLocation, -0.58f, -0.90f, 0.58f, -0.75f, 0.08f, 0.10f, 0.14f);
-            textRenderer.renderText(placementErrorMessage,225.0f, 46.0f, 0.40f,glm::vec3(1.0f, 0.30f, 0.30f));
+            textRenderer.renderText(placementErrorMessage, 225.0f, 46.0f, 0.40f, glm::vec3(1.0f, 0.30f, 0.30f));
         }
 
         glfwSwapBuffers(window);

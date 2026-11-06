@@ -4,7 +4,7 @@
 #include <glm/glm.hpp>
 #include <vector>
 
-const int CollectibleValue = 10;
+const int CollectibleValue = 15;
 
 struct Collectible {
 	glm::vec2 position;
