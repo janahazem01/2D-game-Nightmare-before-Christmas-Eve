@@ -11,13 +11,18 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
 #include <vector>
+#include <string>
+#include "TextRenderer.h"
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include <map>
 
 std::vector<Player> players;
 int selectedLane = 0;
 static int nextPlayerId = 1;
+TextRenderer textRenderer;
+
 static GLuint playerShaderProgram = 0;
-static GLuint healthVAO = 0;
-static GLuint healthVBO = 0;
 
 static const char* vertexShaderSource = R"(
 #version 430 core
@@ -51,18 +56,18 @@ static GLuint compilePlayerShader(GLenum type, const char* source)
     glShaderSource(shader, 1, &source, nullptr);
     glCompileShader(shader);
 
-    int success = 0;
+    int success;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-    if (success == 0)
-    {
-        char message[512];
-        glGetShaderInfoLog(shader, 512, nullptr, message);
-        std::cout << "Shader error: " << message << "\n";
-        glDeleteShader(shader);
-        return 0;
+    if (!success) {
+        char infoLog[512];
+        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
+        std::cerr << "Shader compile error ("
+            << (type == GL_VERTEX_SHADER ? "vertex" : "fragment")
+            << "):\n" << infoLog << std::endl;
     }
     return shader;
 }
+
 
 static GLuint createPlayerShaderProgram()
 {
@@ -82,133 +87,102 @@ static GLuint createPlayerShaderProgram()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    int success = 0;
+    int success;
     glGetProgramiv(program, GL_LINK_STATUS, &success);
-    if (success == 0)
-    {
+
+    if (!success) {
         char message[512];
         glGetProgramInfoLog(program, 512, nullptr, message);
-        std::cout << "Program error: " << message << "\n";
-        glDeleteProgram(program);
-        return 0;
+        std::cerr << "Program link error:\n" << message << std::endl;
     }
     return program;
 }
 
-static void initializeHealthBar()
-{
-    // A rectangle made from two triangles. Each vertex has XYZ and RGB.
-    float vertices[] = {
-        0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-        1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-        1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-        0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-        1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-        0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f
-    };
+GLuint healthVAO;
+GLuint healthVBO;
 
+static void initializeHealth()
+{
     glGenVertexArrays(1, &healthVAO);
     glGenBuffers(1, &healthVBO);
+
     glBindVertexArray(healthVAO);
     glBindBuffer(GL_ARRAY_BUFFER, healthVBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        sizeof(float) * 6 * 4,
+        NULL,
+        GL_DYNAMIC_DRAW
+    );
+
+    glVertexAttribPointer(
+        0,
+        4,
+        GL_FLOAT,
+        GL_FALSE,
+        4 * sizeof(float),
+        (void*)0
+    );
+
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 }
 
-static void drawHealthNumber(int health, float x, float y)
+
+static void drawHealthNumber(
+    TextRenderer& textRenderer,
+    int health,
+    float x,
+    float y)
 {
-    // 7 lines used to draw numbers
-    float lines[] = {
-        0, 1, 0, 1,1,1,   1, 1, 0, 1,1,1, // top
-        1, 1, 0, 1,1,1,   1, 0.5f, 0, 1,1,1, // upper right
-        1, 0.5f, 0, 1,1,1,  1, 0, 0, 1,1,1, // lower right
-        0, 0, 0, 1,1,1,   1, 0, 0, 1,1,1, // bottom
-        0, 0, 0, 1,1,1,   0, 0.5f, 0, 1,1,1, // lower left
-        0, 0.5f, 0, 1,1,1,  0, 1, 0, 1,1,1, // upper left
-        0, 0.5f, 0, 1,1,1,  1, 0.5f, 0, 1,1,1 // middle
-    };
+    std::string text = std::to_string(health);
 
-    // Which lines to draw for each number
-    int numbers[8][7] = {
-        {1,1,1,1,1,1,0}, // 0
-        {0,1,1,0,0,0,0}, // 1
-        {1,1,0,1,1,0,1}, // 2
-        {1,1,1,1,0,0,1}, // 3
-        {0,1,1,0,0,1,1}, // 4
-        {1,0,1,1,0,1,1}, // 5
-        {1,0,1,1,1,1,1}, // 6
-        {1,1,1,0,0,0,0}  // 7
-    };
+    float screenX = (x + 1.0f) * WIDTH / 2.0f;
+    float screenY = (y + 1.0f) * HEIGHT / 2.0f;
 
-    if (health < 0) health = 0;
-    if (health > 7) health = 7;
-
-    glUseProgram(playerShaderProgram);
-
-    glBindVertexArray(healthVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, healthVBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(lines), lines, GL_DYNAMIC_DRAW);
-
-    // Make the number larger
-    glm::mat4 transform(1.0f);
-    transform = glm::translate(transform, glm::vec3(x, y, 0.0f));
-    transform = glm::scale(transform, glm::vec3(0.035f, 0.055f, 1.0f));
-
-    glUniformMatrix4fv(
-        glGetUniformLocation(playerShaderProgram, "u_Transform"),
-        1, GL_FALSE, glm::value_ptr(transform)
+    textRenderer.renderText(
+        text,
+        screenX,
+        screenY,
+        0.5f,
+        glm::vec3(1.0f, 1.0f, 0.0f)
     );
-
-    // Yellow number
-    glUniform4f(
-        glGetUniformLocation(playerShaderProgram, "u_Tint"),
-        1.0f, 1.0f, 0.0f, 1.0f
-    );
-
-    glUniform1f(
-        glGetUniformLocation(playerShaderProgram, "u_Damage"),
-        0.0f
-    );
-
-    // Make lines thicker
-    glLineWidth(3.0f);
-
-    // Draw the number
-    for (int i = 0; i < 7; i++)
-    {
-        if (numbers[health][i] == 1)
-        {
-            glDrawArrays(GL_LINES, i * 2, 2);
-        }
-    }
-
-    glLineWidth(1.0f);
-    glBindVertexArray(0);
 }
 
-static void drawHealthBar(const Player& player)
+static void drawHealthBar(
+    const Player& player,
+    TextRenderer& textRenderer)
 {
-    glUseProgram(playerShaderProgram);
-
     drawHealthNumber(
+        textRenderer,
         player.health,
-        player.position.x - 0.0175f,
-        player.position.y + 0.18f
+        player.position.x,
+        player.position.y + 0.20f
     );
-}
+}//static void drawHealthBar(const Player& player)
+//{
+//    glUseProgram(playerShaderProgram);
+//
+//    drawHealthNumber(
+//        player.health,
+//        player.position.x - 0.0175f,
+//        player.position.y + 0.18f
+//    );
+//}
 
 void spawnPlayer(PlayerType type, int lane)
 {
-    if (lane < 0 || lane >= LANES) return;
+    //if (lane < 0 || lane >= LANES) return;
     Player player{};
     player.id = nextPlayerId++;
     player.type = type;
     player.lane = lane;
+
     player.position = glm::vec2(lanes[lane].xStart + 0.08f, laneY(lane));
+
     if (type == PlayerType::Melee)
     {
         player.health = 5;
@@ -232,10 +206,10 @@ void spawnPlayer(PlayerType type, int lane)
     std::cout << "Spawned player " << player.id << " in lane " << lane + 1 << "\n";
 }
 
-void spawnMelee(int lane)
-{
-    spawnPlayer(PlayerType::Melee, lane);
-}
+//void spawnMelee(int lane)
+//{
+//    spawnPlayer(PlayerType::Melee, lane);
+//}
 
 void resetPlayers()
 {
@@ -269,88 +243,153 @@ bool initializePlayerGraphics()
     {
         return false;
     }
-    initializeHealthBar();
-
+    initializeHealth();
     return true;
 }
-void update(float dt, const std::vector<Enemy>& enemies)
+// 1. Update jumping and ducking timers
+void updatePlayerAction(Player& player, float dt)
 {
-    if (dt < 0.0f) dt = 0.0f;
-    if (dt > 0.05f) dt = 0.05f;
+    player.animationTime += dt;
 
-    for (Player& player : players)
+    if (player.state == PlayerState::Jumping ||
+        player.state == PlayerState::Ducking)
     {
-        if (player.health <= 0) { player.state = PlayerState::Dead; continue; }
-        if (player.state == PlayerState::Dead) continue;
-        if (player.lane < 0 || player.lane >= LANES) continue;
+        player.actionTimer -= dt;
 
-        player.animationTime += dt;
-        if (player.state == PlayerState::Jumping || player.state == PlayerState::Ducking)
+        if (player.actionTimer <= 0.0f)
         {
-            player.actionTimer -= dt;
-            if (player.actionTimer <= 0.0f)
-            {
-                player.actionTimer = 0.0f;
-                player.state = PlayerState::Moving;
-            }
-        }
-
-        // Collision always stops movement, regardless of jump/duck/attack state.
-        bool touchingEnemy = false;
-        for (const Enemy& enemy : enemies)
-        {
-            if (enemy.health <= 0 || enemy.state == EnemyState::Dead) continue;
-            if (enemy.lane != player.lane) continue;
-            if (charactersCollide(player.position, enemy.position))
-            {
-                touchingEnemy = true;
-                break;
-            }
-        }
-        if (touchingEnemy) continue;
-
-        // Melee resumes walking after its opponent has died.
-        if (player.type == PlayerType::Melee && player.state == PlayerState::Attacking)
+            player.actionTimer = 0.0f;
             player.state = PlayerState::Moving;
+        }
+    }
+}
 
-        if (player.state != PlayerState::Moving &&
-            player.state != PlayerState::Jumping &&
-            player.state != PlayerState::Ducking) continue;
 
-        float rightLimit = lanes[player.lane].xEnd - 0.05f;
-        float nextX = player.position.x + player.speed * dt;
-        if (nextX > rightLimit) nextX = rightLimit;
+// 2. Check whether a player is touching an enemy
+bool playerTouchesEnemy(const Player& player, const Enemy& enemy,glm::vec2 position)
+{
+    if (enemy.health <= 0 || enemy.state == EnemyState::Dead)
+        return false;
 
-        // Check the entire small movement in steps to prevent passing through.
-        // Every step uses the SAME Lab 3 triangle collision function.
-        float step = 0.001f;
-        while (player.position.x < nextX)
+   /* if (player.lane != enemy.lane)
+        return false;*/
+
+    float x = position.x;
+    float y = position.y;
+
+    glm::vec2 bottomLeft(x - 0.075f, y - 0.025f);
+    glm::vec2 bottomRight(x + 0.075f, y - 0.025f);
+    glm::vec2 topRight(x + 0.075f, y + 0.165f);
+    glm::vec2 topLeft(x - 0.075f, y + 0.165f);
+
+    return pointInTriangle(enemy.position, bottomLeft, bottomRight, topRight) ||
+        pointInTriangle(enemy.position, bottomLeft, topRight, topLeft);
+}
+
+
+// 3. Check collision with all enemies
+bool isTouchingAnyEnemy(const Player& player,
+    const std::vector<Enemy>& enemies,
+    glm::vec2 position)
+{
+    for (const Enemy& enemy : enemies)
+    {
+        if (playerTouchesEnemy(player, enemy, position))
         {
-            float testX = player.position.x + step;
-            if (testX > nextX) testX = nextX;
-            glm::vec2 testPosition(testX, player.position.y);
-            bool hit = false;
-            for (const Enemy& enemy : enemies)
-            {
-                if (enemy.health <= 0 || enemy.state == EnemyState::Dead) continue;
-                if (enemy.lane != player.lane) continue;
-                if (charactersCollide(testPosition, enemy.position))
-                {
-                    hit = true;
-                    break;
-                }
-            }
-            // Stop at the first touching position, so combat detects contact.
-            player.position.x = testX;
-            if (hit) break;
+            return true;
         }
     }
 
-    // Original right-boundary removal logic.
+    return false;
+}
+
+
+// 4. Check whether a player is allowed to move
+bool canPlayerMove(const Player& player)
+{
+    return player.state == PlayerState::Moving ||
+        player.state == PlayerState::Jumping ||
+        player.state == PlayerState::Ducking;
+}
+
+
+// 5. Move the player while checking for collisions
+void movePlayer(Player& player, float dt,
+    const std::vector<Enemy>& enemies)
+{
+    float rightLimit = lanes[player.lane].xEnd - 0.05f;
+
+    float nextX = player.position.x + player.speed * dt;
+
+    if (nextX > rightLimit)
+        nextX = rightLimit;
+
+    float step = 0.001f;
+
+    while (player.position.x < nextX)
+    {
+        float testX = player.position.x + step;
+
+        if (testX > nextX)
+            testX = nextX;
+
+        glm::vec2 testPosition(testX, player.position.y);
+
+        bool hit = isTouchingAnyEnemy(player, enemies, testPosition);
+
+        player.position.x = testX;
+
+        if (hit)
+            break;
+    }
+}
+
+
+// 6. Update one player
+void updateOnePlayer(Player& player, float dt,
+    const std::vector<Enemy>& enemies)
+{
+    if (player.health <= 0)
+    {
+        player.state = PlayerState::Dead;
+        return;
+    }
+
+    if (player.state == PlayerState::Dead)
+        return;
+
+   /* if (player.lane < 0 || player.lane >= LANES)
+        return;*/
+
+    updatePlayerAction(player, dt);
+
+    if (isTouchingAnyEnemy(player, enemies, player.position))
+        return;
+
+    if (player.type == PlayerType::Melee &&
+        player.state == PlayerState::Attacking)
+    {
+        player.state = PlayerState::Moving;
+    }
+
+    if (!canPlayerMove(player))
+        return;
+
+    movePlayer(player, dt, enemies);
+}
+
+
+// 7. Remove players that reach the end of their lane
+void removePlayersAtEnd()
+{
     for (int i = 0; i < (int)players.size(); i++)
     {
-        if (players[i].lane < 0 || players[i].lane >= LANES) continue;
-        if (players[i].position.x >= lanes[players[i].lane].xEnd - 0.05f)
+        if (players[i].lane < 0 || players[i].lane >= LANES)
+            continue;
+
+        float rightLimit = lanes[players[i].lane].xEnd - 0.05f;
+
+        if (players[i].position.x >= rightLimit)
         {
             players.erase(players.begin() + i);
             i--;
@@ -358,8 +397,23 @@ void update(float dt, const std::vector<Enemy>& enemies)
     }
 }
 
-// Keep the old function for any other code that calls update(dt).
-// main.cpp uses the overload above so it can check enemy positions.
+
+// MAIN UPDATE FUNCTION
+void update(float dt, const std::vector<Enemy>& enemies)
+{
+    if (dt < 0.0f)
+        dt = 0.0f;
+
+    if (dt > 0.05f)
+        dt = 0.05f;
+
+    for (Player& player : players)
+    {
+        updateOnePlayer(player, dt, enemies);
+    }
+
+    removePlayersAtEnd();
+}
 void update(float dt)
 {
     const std::vector<Enemy> noEnemies;
@@ -368,19 +422,19 @@ void update(float dt)
 
 
 // Draw only a preview. This player is not added to the game or combat system.
-void renderDefensePreview(int lane, float x)
+
+float getPlayerDamage(const Player& player)
 {
-    if (playerShaderProgram == 0 || lane < 0 || lane >= LANES) return;
-    Player preview{};
-    preview.type = PlayerType::Defense;
-    preview.lane = lane;
-    preview.position = glm::vec2(x, laneY(lane));
-    preview.health = 7;
-    preview.speed = 0.0f;
-    preview.state = PlayerState::Moving;
-    glUseProgram(playerShaderProgram);
-    drawDefense(preview, playerShaderProgram);
-    glUseProgram(0);
+    float maxHealth = 5.0f;
+
+    if (player.type == PlayerType::Defense)
+    {
+        maxHealth = 7.0f;
+    }
+
+    float damage = (maxHealth - player.health) / maxHealth;
+
+    return damage;
 }
 
 void render()
@@ -405,19 +459,21 @@ void render()
         {
             drawRanged(player, playerShaderProgram);
         }
+
         if (player.type == PlayerType::Defense)
         {
             drawDefense(player, playerShaderProgram);
         }
 
-        drawHealthBar(player);
+        drawHealthBar(player, textRenderer);
     }
 
-    // Draw the arrows AFTER drawing the players
+    // Draw arrows after drawing all players
     drawRangedArrows(playerShaderProgram);
 
     glUseProgram(0);
-}void cleanupPlayerGraphics()
+}
+void cleanupPlayerGraphics()
 {
     cleanupMeleeGraphics();
     cleanupRangedGraphics();

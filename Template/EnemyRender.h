@@ -1,6 +1,4 @@
-
 #pragma once
-
 #include "Enemy.h"
 #include <glad/glad.h>
 #include <glm/gtc/matrix_transform.hpp>

@@ -1,0 +1,13 @@
+prefix=C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/zlib_x64-windows
+exec_prefix=C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/zlib_x64-windows
+libdir=C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/zlib_x64-windows/lib
+sharedlibdir=C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/zlib_x64-windows/lib
+includedir=C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/zlib_x64-windows/include
+
+Name: zlib
+Description: zlib compression library
+Version: 1.3.1
+
+Requires:
+Libs: -L${libdir} -L${sharedlibdir} -lzlib
+Cflags: -I${includedir}

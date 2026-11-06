@@ -1,0 +1,2 @@
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/bzip2_x64-windows/debug/lib/bz2d.lib
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/bzip2_x64-windows/debug/bin/bz2d.dll

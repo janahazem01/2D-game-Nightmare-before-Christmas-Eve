@@ -15,30 +15,29 @@ inline bool pointInTriangle(glm::vec2 pt,
     float d2 = triSign(pt, b, c);
     float d3 = triSign(pt, c, a);
 
-    bool hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
-    bool hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+    bool hasNegative = (d1 < 0) || (d2 < 0) || (d3 < 0);
+    bool hasPositive = (d1 > 0) || (d2 > 0) || (d3 > 0);
 
-    return !(hasNeg && hasPos);
+    return !(hasNegative && hasPositive);
 }
 
-// Shared collision check for BOTH sides.
-inline bool charactersCollide(glm::vec2 playerPos,
-    glm::vec2 enemyPos)
+inline bool charactersCollide(glm::vec2 pos1, glm::vec2 pos2)
 {
-    const float width = 0.12f;
-    const float height = 0.12f;
+    float halfWidth = 0.12f;
+    float halfHeight = 0.12f;
 
-    // Triangle centered around the player.
-    glm::vec2 a(playerPos.x - width, playerPos.y - height);
-    glm::vec2 b(playerPos.x + width, playerPos.y - height);
-    glm::vec2 c(playerPos.x, playerPos.y + height);
+    glm::vec2 bottomLeft(
+        pos1.x - halfWidth, pos1.y - halfHeight);
 
-    // Triangle centered around the enemy.
-    glm::vec2 d(enemyPos.x - width, enemyPos.y - height);
-    glm::vec2 e(enemyPos.x + width, enemyPos.y - height);
-    glm::vec2 f(enemyPos.x, enemyPos.y + height);
+    glm::vec2 bottomRight(
+        pos1.x + halfWidth, pos1.y - halfHeight);
 
-    return pointInTriangle(enemyPos, a, b, c)
-        || pointInTriangle(playerPos, d, e, f);
+    glm::vec2 topRight(
+        pos1.x + halfWidth, pos1.y + halfHeight);
+
+    glm::vec2 topLeft(
+        pos1.x - halfWidth, pos1.y + halfHeight);
+
+    return pointInTriangle(pos2, bottomLeft, bottomRight, topRight)
+        || pointInTriangle(pos2, bottomLeft, topRight, topLeft);
 }
-#pragma once
