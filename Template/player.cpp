@@ -20,8 +20,7 @@
 std::vector<Player> players;
 int selectedLane = 0;
 static int nextPlayerId = 1;
-TextRenderer textRenderer;
-
+extern TextRenderer textRenderer;
 static GLuint playerShaderProgram = 0;
 
 static const char* vertexShaderSource = R"(
