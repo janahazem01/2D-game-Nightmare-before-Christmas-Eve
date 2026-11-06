@@ -101,8 +101,7 @@ void main() {
         return true;
     }
 
-    void drawShape(const glm::vec2& position, float scale,
-        const float vertices[], int count, GLenum mode, glm::vec4 color) {
+    void drawShape(const glm::vec2& position, float scale, const float vertices[], int count, GLenum mode, glm::vec4 color) {
 
         if (shaderProgram == 0) return;
         glm::mat4 transform(1.0f);
@@ -119,17 +118,14 @@ void main() {
         glBindVertexArray(0);
     }
 
-    void line(const glm::vec2& pos, float s,
-        float x1, float y1, float x2, float y2, glm::vec4 color) {
+    void line(const glm::vec2& pos, float s, float x1, float y1, float x2, float y2, glm::vec4 color) {
         float vertices[] = { x1, y1, 0.0f, x2, y2, 0.0f };
         glLineWidth(3.0f);
         drawShape(pos, s, vertices, 2, GL_LINES, color);
         glLineWidth(1.0f);
     }
 
-    void legLine(const glm::vec2& pos, float s,
-        float hipX, float hipY, float angle,
-        float x1, float y1, float x2, float y2, glm::vec4 color) {
+    void legLine(const glm::vec2& pos, float s, float hipX, float hipY, float angle, float x1, float y1, float x2, float y2, glm::vec4 color) {
 
         if (shaderProgram == 0) return;
 
@@ -155,14 +151,12 @@ void main() {
         glBindVertexArray(0);
     }
 
-    void triangle(const glm::vec2& pos, float s,
-        float x1, float y1, float x2, float y2, float x3, float y3, glm::vec4 color) {
+    void triangle(const glm::vec2& pos, float s, float x1, float y1, float x2, float y2, float x3, float y3, glm::vec4 color) {
         float vertices[] = { x1,y1,0.0f, x2,y2,0.0f, x3,y3,0.0f };
         drawShape(pos, s, vertices, 3, GL_TRIANGLES, color);
     }
 
-    void rect(const glm::vec2& pos, float s,
-        float left, float bottom, float right, float top, glm::vec4 color) {
+    void rect(const glm::vec2& pos, float s, float left, float bottom, float right, float top, glm::vec4 color) {
         float vertices[] = {
             left,bottom,0.0f, right,bottom,0.0f, right,top,0.0f,
             left,bottom,0.0f, right,top,0.0f, left,top,0.0f
@@ -170,8 +164,7 @@ void main() {
         drawShape(pos, s, vertices, 6, GL_TRIANGLES, color);
     }
 
-    void circle(const glm::vec2& pos, float s,
-        float cx, float cy, float radius, glm::vec4 color) {
+    void circle(const glm::vec2& pos, float s, float cx, float cy, float radius, glm::vec4 color) {
         const int segments = 36;
         const float pi = 3.14159265f;
         float vertices[(36 + 2) * 3];
@@ -188,8 +181,7 @@ void main() {
         drawShape(pos, s, vertices, segments + 2, GL_TRIANGLE_FAN, color);
     }
 
-    inline void outlinedCircle(const glm::vec2& pos, float s,
-        float x, float y, float radius, glm::vec4 fill) {
+    inline void outlinedCircle(const glm::vec2& pos, float s, float x, float y, float radius, glm::vec4 fill) {
         glm::vec4 black(0.08f, 0.08f, 0.08f, 1.0f);
         circle(pos, s, x, y, radius + 0.004f, black);
         circle(pos, s, x, y, radius, fill);
@@ -198,8 +190,7 @@ void main() {
     inline void drawHealthNumber(int health, float x, float y) {
         float screenX = (x + 1.0f) * WIDTH / 2.0f;
         float screenY = (y + 1.0f) * HEIGHT / 2.0f;
-        textRenderer.renderText(std::to_string(health), screenX, screenY,
-            0.40f, glm::vec3(1.0f, 0.95f, 0.20f));
+        textRenderer.renderText(std::to_string(health), screenX, screenY, 0.40f, glm::vec3(1.0f, 0.95f, 0.20f));
     }
 
     inline glm::vec4 snowColor(const Enemy& e) {
@@ -209,8 +200,7 @@ void main() {
         }
         if (damage < 0.0f) damage = 0.0f;
         if (damage > 1.0f) damage = 1.0f;
-        return glm::vec4(1.0f, 1.0f - 0.75f * damage,
-            1.0f - 0.75f * damage, 1.0f);
+        return glm::vec4(1.0f, 1.0f - 0.75f * damage, 1.0f - 0.75f * damage, 1.0f);
     }
 
     inline void drawMedium(const Enemy& e) {

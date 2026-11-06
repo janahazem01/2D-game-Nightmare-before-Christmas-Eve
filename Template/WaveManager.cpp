@@ -1,3 +1,4 @@
+
 #include "WaveManager.h"
 #include "lane.h"
 #include <iostream>
@@ -6,6 +7,7 @@ bool enemyReachedHomeBase(const Enemy& enemy)
 {
     return enemy.position.x <= homeBaseEdgeX;
 }
+
 WaveManager::WaveManager()
     : currentWave(1),
     enemiesSpawnedThisWave(0),
@@ -15,12 +17,8 @@ WaveManager::WaveManager()
     spawnTimer(0.0f),
     waves{
         { EnemyType::Easy, EnemyType::Easy, EnemyType::Easy },
-        { EnemyType::Easy, EnemyType::Medium, EnemyType::Easy,
-          EnemyType::Medium, EnemyType::Easy },
-        { EnemyType::Easy, EnemyType::Medium, EnemyType::Hard,
-          EnemyType::Easy, EnemyType::Medium, EnemyType::Hard,
-          EnemyType::Easy, EnemyType::Medium, EnemyType::Hard,
-          EnemyType::Easy }
+        { EnemyType::Easy, EnemyType::Medium, EnemyType::Easy, EnemyType::Medium, EnemyType::Easy },
+        { EnemyType::Easy, EnemyType::Medium, EnemyType::Hard, EnemyType::Easy, EnemyType::Medium, EnemyType::Hard, EnemyType::Easy, EnemyType::Medium, EnemyType::Hard, EnemyType::Easy }
     }
 {
 }

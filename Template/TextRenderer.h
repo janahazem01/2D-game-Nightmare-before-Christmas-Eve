@@ -16,8 +16,7 @@ public:
     };
 
     bool initialize(unsigned int screenWidth, unsigned int screenHeight);
-    void renderText(const std::string& text, float x, float y,
-        float scale, const glm::vec3& color) const;
+    void renderText(const std::string& text, float x, float y,float scale, const glm::vec3& color) const;
     void cleanup();
 
 private:

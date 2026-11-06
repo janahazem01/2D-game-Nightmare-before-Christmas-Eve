@@ -17,9 +17,7 @@ void spawnCollectible(const glm::vec2 position, int lane, int value)
     collectibles.push_back(collectible);
 }
 
-bool playerCollidesWithCollectible(
-    const Player player,
-    const Collectible collectible)
+bool playerCollidesWithCollectible(const Player player, const Collectible collectible)
 {
     if (player.lane != collectible.lane)
         return false;
@@ -35,21 +33,11 @@ bool playerCollidesWithCollectible(
     glm::vec2 topRight(x + 0.075f, y + 0.165f);
     glm::vec2 topLeft(x - 0.075f, y + 0.165f);
 
-    return pointInTriangle(
-        collectible.position,
-        bottomLeft,
-        bottomRight,
-        topRight)
-        ||
-        pointInTriangle(
-            collectible.position,
-            bottomLeft,
-            topRight,
-            topLeft);
+    return pointInTriangle(collectible.position, bottomLeft, bottomRight, topRight) ||
+        pointInTriangle(collectible.position, bottomLeft, topRight, topLeft);
 }
 
-int collectCollidingCollectibles(
-    const std::vector<Player> playersInGame)
+int collectCollidingCollectibles(const std::vector<Player> playersInGame)
 {
     int collectedValue = 0;
 
@@ -74,13 +62,8 @@ int collectCollidingCollectibles(
 
 void removeCollectedCollectibles()
 {
-    collectibles.erase(
-        std::remove_if(
-            collectibles.begin(),
-            collectibles.end(),
-            [](const Collectible& collectible)
-            {
-                return collectible.collected;
-            }),
-        collectibles.end());
+    collectibles.erase(std::remove_if(collectibles.begin(), collectibles.end(), [](const Collectible& collectible)
+        {
+            return collectible.collected;
+        }), collectibles.end());
 }

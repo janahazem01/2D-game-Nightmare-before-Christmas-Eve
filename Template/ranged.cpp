@@ -53,7 +53,7 @@ bool initializeRangedGraphics()
 
               0.055f,  0.035f, 0, 0.75f, 0.55f, 0.15f,
               0.055f, -0.015f, 0, 0.75f, 0.55f, 0.15f,
-              0.055f,  0.035f, 0, 0.90f, 0.90f, 0.90f, 
+              0.055f,  0.035f, 0, 0.90f, 0.90f, 0.90f,
               0.035f,  0.010f, 0, 0.90f, 0.90f, 0.90f,
 
                0.000f, -0.050f, 0, 0.12f, 0.68f, 0.26f,
@@ -105,8 +105,7 @@ void drawRangedMovingLegs(const Player& player, GLuint shaderProgram, const glm:
 {
     GLint transformLocation = glGetUniformLocation(shaderProgram, "u_Transform");
     float angle = 0.0f;
-    if (player.state == PlayerState::Moving)
-        angle = std::sin(player.animationTime * 10.0f) * 20.0f;
+    if (player.state == PlayerState::Moving) angle = std::sin(player.animationTime * 10.0f) * 20.0f;
 
     glm::mat4 leftLeg = glm::translate(playerTransform, glm::vec3(0.0f, -0.05f, 0.0f));
     leftLeg = glm::rotate(leftLeg, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
@@ -136,8 +135,7 @@ void drawRanged(const Player& player, GLuint shaderProgram)
 
     glm::mat4 transform(1.0f);
     transform = glm::translate(transform, glm::vec3(player.position.x, player.position.y, 0));
-    if (player.state == PlayerState::Jumping)
-        transform = glm::translate(transform, glm::vec3(0, 0.12f, 0));
+    if (player.state == PlayerState::Jumping) transform = glm::translate(transform, glm::vec3(0, 0.12f, 0));
 
     if (player.state == PlayerState::Ducking) {
         transform = glm::translate(transform, glm::vec3(0, -0.035f, 0));
@@ -150,17 +148,17 @@ void drawRanged(const Player& player, GLuint shaderProgram)
 
 
     glLineWidth(3);
-    glDrawArrays(GL_LINES, 6, 4); 
-    glDrawArrays(GL_LINES, 10, 6); 
+    glDrawArrays(GL_LINES, 6, 4);
+    glDrawArrays(GL_LINES, 10, 6);
     glLineWidth(4);
-    glDrawArrays(GL_LINES, 16, 4); 
+    glDrawArrays(GL_LINES, 16, 4);
     glLineWidth(3);
-    glDrawArrays(GL_LINES, 20, 2); 
+    glDrawArrays(GL_LINES, 20, 2);
     glLineWidth(4);
-    glDrawArrays(GL_LINES, 22, 4); 
-    glDrawArrays(GL_LINES, 26, 4); 
+    glDrawArrays(GL_LINES, 22, 4);
+    glDrawArrays(GL_LINES, 26, 4);
     glLineWidth(3);
-    drawRangedMovingLegs(player, shaderProgram, transform); 
+    drawRangedMovingLegs(player, shaderProgram, transform);
 
     glBindVertexArray(0);
 }
@@ -180,7 +178,7 @@ void drawRangedArrows(GLuint shaderProgram)
         glm::mat4 transform(1.0f);
         transform = glm::translate(transform, glm::vec3(arrows[i].position, 0));
         glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
-        glDrawArrays(GL_LINES, 0, 8); 
+        glDrawArrays(GL_LINES, 0, 8);
     }
     glBindVertexArray(0);
 }
@@ -197,8 +195,7 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
     {
         Player& player = players[i];
 
-        if (player.type != PlayerType::Ranged ||
-            player.health <= 0 ||
+        if (player.type != PlayerType::Ranged || player.health <= 0 ||
             player.state == PlayerState::Dead)
         {
             continue;
@@ -210,8 +207,7 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
         {
             Enemy& enemy = enemies[j];
 
-            if (enemy.health <= 0 ||
-                enemy.state == EnemyState::Dead ||
+            if (enemy.health <= 0 || enemy.state == EnemyState::Dead ||
                 enemy.lane != player.lane)
             {
                 continue;
@@ -228,8 +224,7 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
 
         if (foundEnemy)
         {
-            if (player.state != PlayerState::Jumping &&
-                player.state != PlayerState::Ducking)
+            if (player.state != PlayerState::Jumping && player.state != PlayerState::Ducking)
             {
                 player.state = PlayerState::Attacking;
             }
@@ -240,11 +235,9 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
             {
                 if (arrowCount < 100)
                 {
-                    arrows[arrowCount].position.x =
-                        player.position.x + 0.11f;
+                    arrows[arrowCount].position.x = player.position.x + 0.11f;
 
-                    arrows[arrowCount].position.y =
-                        player.position.y + 0.03f;
+                    arrows[arrowCount].position.y = player.position.y + 0.03f;
 
                     arrows[arrowCount].lane = player.lane;
                     arrows[arrowCount].active = true;
@@ -283,8 +276,7 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
         {
             Enemy& enemy = enemies[j];
 
-            if (enemy.health <= 0 ||
-                enemy.state == EnemyState::Dead)
+            if (enemy.health <= 0 || enemy.state == EnemyState::Dead)
             {
                 continue;
             }
@@ -322,8 +314,7 @@ void stopRangedEnemyCollision(std::vector<Enemy>& enemies)
     {
         Player& player = players[i];
 
-        if (player.type != PlayerType::Ranged ||
-            player.health <= 0 ||
+        if (player.type != PlayerType::Ranged || player.health <= 0 ||
             player.state == PlayerState::Dead)
         {
             continue;
@@ -333,8 +324,7 @@ void stopRangedEnemyCollision(std::vector<Enemy>& enemies)
         {
             Enemy& enemy = enemies[j];
 
-            if (enemy.health <= 0 ||
-                enemy.state == EnemyState::Dead ||
+            if (enemy.health <= 0 || enemy.state == EnemyState::Dead ||
                 enemy.lane != player.lane)
             {
                 continue;
@@ -342,8 +332,7 @@ void stopRangedEnemyCollision(std::vector<Enemy>& enemies)
 
             if (charactersCollide(player.position, enemy.position))
             {
-                if (player.state != PlayerState::Jumping &&
-                    player.state != PlayerState::Ducking)
+                if (player.state != PlayerState::Jumping && player.state != PlayerState::Ducking)
                 {
                     player.state = PlayerState::Attacking;
                 }

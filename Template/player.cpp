@@ -60,9 +60,7 @@ static GLuint compilePlayerShader(GLenum type, const char* source)
     if (!success) {
         char infoLog[512];
         glGetShaderInfoLog(shader, 512, nullptr, infoLog);
-        std::cerr << "Shader compile error ("
-            << (type == GL_VERTEX_SHADER ? "vertex" : "fragment")
-            << "):\n" << infoLog << std::endl;
+        std::cerr << "Shader compile error (" << (type == GL_VERTEX_SHADER ? "vertex" : "fragment") << "):\n" << infoLog << std::endl;
     }
     return shader;
 }
@@ -108,21 +106,9 @@ static void initializeHealth()
     glBindVertexArray(healthVAO);
     glBindBuffer(GL_ARRAY_BUFFER, healthVBO);
 
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        sizeof(float) * 6 * 4,
-        NULL,
-        GL_DYNAMIC_DRAW
-    );
+    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(
-        0,
-        4,
-        GL_FLOAT,
-        GL_FALSE,
-        4 * sizeof(float),
-        (void*)0
-    );
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
 
     glEnableVertexAttribArray(0);
 
@@ -131,36 +117,19 @@ static void initializeHealth()
 }
 
 
-static void drawHealthNumber(
-    TextRenderer& textRenderer,
-    int health,
-    float x,
-    float y)
+static void drawHealthNumber(TextRenderer& textRenderer, int health, float x, float y)
 {
     std::string text = std::to_string(health);
 
     float screenX = (x + 1.0f) * WIDTH / 2.0f;
     float screenY = (y + 1.0f) * HEIGHT / 2.0f;
 
-    textRenderer.renderText(
-        text,
-        screenX,
-        screenY,
-        0.5f,
-        glm::vec3(1.0f, 1.0f, 0.0f)
-    );
+    textRenderer.renderText(text, screenX, screenY, 0.5f, glm::vec3(1.0f, 1.0f, 0.0f));
 }
 
-static void drawHealthBar(
-    const Player& player,
-    TextRenderer& textRenderer)
+static void drawHealthBar(const Player& player, TextRenderer& textRenderer)
 {
-    drawHealthNumber(
-        textRenderer,
-        player.health,
-        player.position.x,
-        player.position.y + 0.20f
-    );
+    drawHealthNumber(textRenderer, player.health, player.position.x, player.position.y + 0.20f);
 }
 void spawnPlayer(PlayerType type, int lane)
 {
@@ -233,8 +202,7 @@ void updatePlayerAction(Player& player, float dt)
 {
     player.animationTime += dt;
 
-    if (player.state == PlayerState::Jumping ||
-        player.state == PlayerState::Ducking)
+    if (player.state == PlayerState::Jumping || player.state == PlayerState::Ducking)
     {
         player.actionTimer -= dt;
 
@@ -247,7 +215,7 @@ void updatePlayerAction(Player& player, float dt)
 }
 
 
-bool playerTouchesEnemy(const Player& player, const Enemy& enemy,glm::vec2 position)
+bool playerTouchesEnemy(const Player& player, const Enemy& enemy, glm::vec2 position)
 {
     if (enemy.health <= 0 || enemy.state == EnemyState::Dead)
         return false;
@@ -261,14 +229,11 @@ bool playerTouchesEnemy(const Player& player, const Enemy& enemy,glm::vec2 posit
     glm::vec2 topRight(x + 0.075f, y + 0.165f);
     glm::vec2 topLeft(x - 0.075f, y + 0.165f);
 
-    return pointInTriangle(enemy.position, bottomLeft, bottomRight, topRight) ||
-        pointInTriangle(enemy.position, bottomLeft, topRight, topLeft);
+    return pointInTriangle(enemy.position, bottomLeft, bottomRight, topRight) || pointInTriangle(enemy.position, bottomLeft, topRight, topLeft);
 }
 
 
-bool isTouchingAnyEnemy(const Player& player,
-    const std::vector<Enemy>& enemies,
-    glm::vec2 position)
+bool isTouchingAnyEnemy(const Player& player, const std::vector<Enemy>& enemies, glm::vec2 position)
 {
     for (const Enemy& enemy : enemies)
     {
@@ -284,14 +249,11 @@ bool isTouchingAnyEnemy(const Player& player,
 
 bool canPlayerMove(const Player& player)
 {
-    return player.state == PlayerState::Moving ||
-        player.state == PlayerState::Jumping ||
-        player.state == PlayerState::Ducking;
+    return player.state == PlayerState::Moving || player.state == PlayerState::Jumping || player.state == PlayerState::Ducking;
 }
 
 
-void movePlayer(Player& player, float dt,
-    const std::vector<Enemy>& enemies)
+void movePlayer(Player& player, float dt, const std::vector<Enemy>& enemies)
 {
     float rightLimit = lanes[player.lane].xEnd - 0.05f;
 
@@ -321,8 +283,7 @@ void movePlayer(Player& player, float dt,
 }
 
 
-void updateOnePlayer(Player& player, float dt,
-    const std::vector<Enemy>& enemies)
+void updateOnePlayer(Player& player, float dt, const std::vector<Enemy>& enemies)
 {
     if (player.health <= 0)
     {
@@ -338,8 +299,7 @@ void updateOnePlayer(Player& player, float dt,
     if (isTouchingAnyEnemy(player, enemies, player.position))
         return;
 
-    if (player.type == PlayerType::Melee &&
-        player.state == PlayerState::Attacking)
+    if (player.type == PlayerType::Melee && player.state == PlayerState::Attacking)
     {
         player.state = PlayerState::Moving;
     }
@@ -415,8 +375,7 @@ void render()
 
     for (const Player& player : players)
     {
-        if (player.health <= 0 ||
-            player.state == PlayerState::Dead)
+        if (player.health <= 0 || player.state == PlayerState::Dead)
             continue;
 
         if (player.type == PlayerType::Melee)

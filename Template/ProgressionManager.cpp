@@ -1,6 +1,5 @@
 
 #include "ProgressionManager.h"
-
 #include <iostream>
 
 ProgressionManager::ProgressionManager()
@@ -28,8 +27,7 @@ void ProgressionManager::resetForNewGame()
 
 void ProgressionManager::finishGame(GameState result)
 {
-    if (currentState == GameState::PLAYING &&
-        (result == GameState::LOST || result == GameState::WIN))
+    if (currentState == GameState::PLAYING && (result == GameState::LOST || result == GameState::WIN))
         currentState = result;
 }
 
@@ -47,7 +45,6 @@ void ProgressionManager::addCoins(int amount)
     currentCoins += amount;
     updatePlayerAvailability();
 }
-
 
 bool ProgressionManager::isCardUnlocked(SelectedCard card) const
 {
@@ -84,8 +81,7 @@ bool ProgressionManager::tryPlacePlayer(SelectedCard cardType, int laneIndex)
 
     if (currentCoins < cost)
     {
-        std::cout << "[REJECTED] Not enough coins! (Required: " << cost
-            << ", Balance: " << currentCoins << ")\n";
+        std::cout << "[REJECTED] Not enough coins! (Required: " << cost << ", Balance: " << currentCoins << ")\n";
         return false;
     }
 
@@ -96,8 +92,7 @@ bool ProgressionManager::tryPlacePlayer(SelectedCard cardType, int laneIndex)
 
     updatePlayerAvailability();
 
-    std::cout << "[SUCCESS] Purchased troop on Lane " << laneIndex + 1
-        << " | Remaining Balance: " << currentCoins << "\n";
+    std::cout << "[SUCCESS] Purchased troop on Lane " << laneIndex + 1 << " | Remaining Balance: " << currentCoins << "\n";
 
     return true;
 }

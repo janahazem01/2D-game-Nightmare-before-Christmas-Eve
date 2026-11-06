@@ -1,20 +1,31 @@
+
 #include "placement.h"
 #include "lane.h"
 #include "player.h"
 #include <iostream>
 
-
 bool defensePending = false;
 int defenseLane = -1;
 
-bool isDefensePlacementPending() { return defensePending; }
-int pendingDefenseLane() { return defenseLane; }
-void cancelDefensePlacement() { defensePending = false; defenseLane = -1; }
+bool isDefensePlacementPending() {
+    return defensePending;
+}
+
+int pendingDefenseLane() {
+    return defenseLane;
+}
+
+void cancelDefensePlacement() {
+    defensePending = false;
+    defenseLane = -1;
+}
+
 void finishDefensePlacement(float mouseX, float mouseY) {
     if (!defensePending || defenseLane < 0 || defenseLane >= LANES) return;
+
     const Lane& lane = lanes[defenseLane];
-    if (mouseX < lane.xStart || mouseX > lane.xEnd ||
-        mouseY < lane.yBottom || mouseY >= lane.yTop) return;
+
+    if (mouseX < lane.xStart || mouseX > lane.xEnd || mouseY < lane.yBottom || mouseY >= lane.yTop) return;
 
     spawnPlayer(PlayerType::Defense, defenseLane);
     players.back().position.x = mouseX;
@@ -25,6 +36,7 @@ void finishDefensePlacement(float mouseX, float mouseY) {
 int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard card)
 {
     PlayerType type;
+
     if (card == SelectedCard::MELEE)
         type = PlayerType::Melee;
     else if (card == SelectedCard::RANGED)
@@ -32,27 +44,31 @@ int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard ca
     else if (card == SelectedCard::DEFENSE)
         type = PlayerType::Defense;
     else
-        return 0; 
+        return 0;
 
     if (defensePending)
         return 0;
 
     int selectedCount = 0;
     int chosenLane = -1;
+
     for (int i = 0; i < LANES; i++) {
         if (lanes[i].isSelected) {
             selectedCount++;
             chosenLane = i;
         }
     }
+
     if (selectedCount == 0) {
         std::cout << "Select a lane first.\n";
         return 0;
     }
+
     if (selectedCount > 1) {
         std::cout << "Select only one lane to place a player.\n";
         return 0;
     }
+
     if (!progression.tryPlacePlayer(card, chosenLane))
         return 0;
 
@@ -64,6 +80,7 @@ int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard ca
     else {
         spawnPlayer(type, chosenLane);
     }
+
     return 1;
 }
 
@@ -73,10 +90,12 @@ void enforceLaneLocks(std::vector<Enemy>& enemies) {
             players[i].position.y = laneY(players[i].lane);
 
             float laneStart = lanes[players[i].lane].xStart + 0.08f;
+
             if (players[i].position.x < laneStart)
                 players[i].position.x = laneStart;
         }
     }
+
     for (int i = 0; i < (int)enemies.size(); i++) {
         if (enemies[i].lane >= 0 && enemies[i].lane < LANES)
             enemies[i].position.y = laneY(enemies[i].lane);

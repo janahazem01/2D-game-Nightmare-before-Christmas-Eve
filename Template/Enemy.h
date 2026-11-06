@@ -49,24 +49,14 @@ Enemy spawnEnemy(EnemyType type, int id);
 
 void updateEnemy(Enemy& enemy, float dt);
 
-void updateEnemies(
-    std::vector<Enemy>& enemies,
-    std::vector<EnemyProjectile>& projectiles,
-    float dt);
+void updateEnemies(std::vector<Enemy>& enemies,std::vector<EnemyProjectile>& projectiles,float dt);
 
-void updateEnemyProjectiles(
-    std::vector<EnemyProjectile>& projectiles,
-    float dt);
+void updateEnemyProjectiles(std::vector<EnemyProjectile>& projectiles,float dt);
 
 bool damageEnemy(Enemy& enemy, int amount);
 
-void removeDeadEnemies(
-    std::vector<Enemy>& enemies,
-    std::vector<EnemyDeathEvent>& deaths);
+void removeDeadEnemies(std::vector<Enemy>& enemies,std::vector<EnemyDeathEvent>& deaths);
 
 void prepareEnemyEncounters(std::vector<Enemy>& enemies);
 
-void resolveEnemyPlayerCombat(
-    std::vector<Enemy>& enemies,
-    std::vector<EnemyProjectile>& projectiles,
-    float dt);
+void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies, std::vector<EnemyProjectile>& projectiles,float dt);

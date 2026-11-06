@@ -1,0 +1,418 @@
+#include "ui.h"
+#include "lane.h"
+#include "ProgressionManager.h"
+#include "TextRenderer.h"
+#include <iostream>
+#include <string>
+#include <algorithm>
+#include <cmath>
+
+extern ProgressionManager gameProgression;
+extern TextRenderer textRenderer;
+
+const char* worldVertexShaderSource = R"(
+    #version 430 core
+
+    layout (location = 0) in vec2 aPos;
+
+    void main()
+    {
+        gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+)";
+
+const char* worldFragmentShaderSource = R"(
+    #version 430 core
+
+    uniform vec4 uColor;
+
+    out vec4 FragColor;
+
+    void main()
+    {
+        FragColor = uColor;
+    }
+)";
+
+GLuint compileWorldShader(GLenum type, const char* source)
+{
+    GLuint shader = glCreateShader(type);
+
+    glShaderSource(shader, 1, &source, nullptr);
+    glCompileShader(shader);
+
+    GLint success = GL_FALSE;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+
+    if (!success) {
+        char infoLog[512];
+        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
+        std::cerr << "Shader compile error ("
+            << (type == GL_VERTEX_SHADER ? "vertex" : "fragment")
+            << "):\n" << infoLog << std::endl;
+    }
+    return shader;
+}
+
+GLuint createWorldShaderProgram()
+{
+    GLuint vertexShader =
+        compileWorldShader(GL_VERTEX_SHADER, worldVertexShaderSource);
+
+    GLuint fragmentShader =
+        compileWorldShader(GL_FRAGMENT_SHADER, worldFragmentShaderSource);
+
+    if (vertexShader == 0 || fragmentShader == 0)
+    {
+        if (vertexShader != 0)
+            glDeleteShader(vertexShader);
+
+        if (fragmentShader != 0)
+            glDeleteShader(fragmentShader);
+
+        return 0;
+    }
+
+    GLuint program = glCreateProgram();
+
+    glAttachShader(program, vertexShader);
+    glAttachShader(program, fragmentShader);
+    glLinkProgram(program);
+
+    GLint success = GL_FALSE;
+    glGetProgramiv(program, GL_LINK_STATUS, &success);
+
+    if (!success)
+    {
+        char infoLog[512];
+        glGetProgramInfoLog(program, sizeof(infoLog), nullptr, infoLog);
+
+        std::cerr << "World shader linking failed:\n"
+            << infoLog << '\n';
+
+        glDeleteProgram(program);
+        program = 0;
+    }
+
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+
+    return program;
+}
+
+void drawRect(GLuint shaderProgram,
+    GLuint VAO, GLuint VBO, GLint colorLocation, float xLeft, float yBottom, float xRight, float yTop, float r, float g, float b, float a)
+{
+    float vertices[] =
+    {
+        xLeft,  yBottom,
+        xRight, yBottom,
+        xRight, yTop,
+
+        xLeft,  yBottom,
+        xRight, yTop,
+        xLeft,  yTop
+    };
+
+    glUseProgram(shaderProgram);
+
+    glUniform4f(colorLocation, r, g, b, a);
+
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+
+    glBindVertexArray(0);
+}
+
+void renderMember4UI(GLuint shaderProgram, GLuint VAO, GLuint VBO,
+    GLint colorLocation, int hoveredCardIndex, int currentWave)
+{
+    const char* cardLabels[3] = { "MELEE", "RANGED", "DEFENSE" };
+
+    for (int i = 0; i < 3; i++) {
+        bool unlocked = gameProgression.isCardUnlocked(gameProgression.cards[i].type);
+        float r = 0.20f, g = 0.20f, b = 0.20f;
+
+        if (unlocked) {
+            if (gameProgression.currentSelectedCard == gameProgression.cards[i].type) {
+                r = 1.00f; g = 0.84f; b = 0.00f;
+            }
+            else if (i == hoveredCardIndex) {
+                r = 0.95f; g = 0.95f; b = 0.40f;
+            }
+            else {
+                if (i == 0) { r = 0.85f; g = 0.45f; b = 0.15f; }
+                if (i == 1) { r = 0.25f; g = 0.55f; b = 0.85f; }
+                if (i == 2) { r = 0.35f; g = 0.75f; b = 0.35f; }
+            }
+        }
+
+        drawRect(shaderProgram, VAO, VBO, colorLocation, gameProgression.cards[i].xLeft, gameProgression.cards[i].yBottom, gameProgression.cards[i].xRight, gameProgression.cards[i].yTop, r, g, b);
+
+        const float labelX = (gameProgression.cards[i].xLeft + 1.0f) * WIDTH * 0.5f + 8.0f;
+        const float labelY = (gameProgression.cards[i].yBottom + 1.0f) * HEIGHT * 0.5f + 5.0f;
+        const glm::vec3 labelColor = unlocked ? glm::vec3(1.0f, 1.0f, 1.0f) : glm::vec3(0.60f, 0.60f, 0.60f);
+        textRenderer.renderText(cardLabels[i], labelX, labelY, 0.29f, labelColor);
+    }
+
+    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.39f, 0.74f, 0.77f, 0.95f, 0.08f, 0.11f, 0.16f, 0.94f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.39f, 0.74f, 0.405f, 0.95f, 1.00f, 0.72f, 0.16f);
+
+    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.435f, 0.82f, 0.495f, 0.90f, 0.70f, 0.42f, 0.08f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.442f, 0.83f, 0.488f, 0.89f, 1.00f, 0.78f, 0.20f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, 0.458f, 0.845f, 0.472f, 0.875f, 1.00f, 0.90f, 0.52f);
+
+    textRenderer.renderText("COINS", 0.765f * WIDTH, 558.0f, 0.24f, glm::vec3(0.72f, 0.78f, 0.86f));
+    textRenderer.renderText(std::to_string(gameProgression.currentCoins), 0.765f * WIDTH, 528.0f, 0.40f, glm::vec3(1.00f, 0.84f, 0.36f));
+    textRenderer.renderText("WAVE " + std::to_string(currentWave) + "/3", 350.0f, 558.0f, 0.34f, glm::vec3(0.94f, 0.96f, 1.0f));
+}
+
+void drawTriangle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, float x1, float y1, float x2, float y2, float x3, float y3, float r, float g, float b)
+{
+    const float vertices[] = { x1, y1, x2, y2, x3, y3 };
+    glUseProgram(shaderProgram);
+    glUniform4f(colorLocation, r, g, b, 1.0f);
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+}
+
+void drawCircle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, float centerX, float centerY, float radius, float r, float g, float b)
+{
+    const int segments = 16;
+    const float pi = 3.14159265f;
+    float vertices[(segments + 2) * 2] = {};
+    vertices[0] = centerX;
+    vertices[1] = centerY;
+    for (int i = 0; i <= segments; ++i) {
+        const float angle = 2.0f * pi * i / segments;
+        vertices[2 + i * 2] = centerX + std::cos(angle) * radius;
+        vertices[3 + i * 2] = centerY + std::sin(angle) * radius;
+    }
+
+    glUseProgram(shaderProgram);
+    glUniform4f(colorLocation, r, g, b, 1.0f);
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+    glDrawArrays(GL_TRIANGLE_FAN, 0, segments + 2);
+    glBindVertexArray(0);
+}
+
+void drawSnowbank(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, float left, float right, float y, bool pointsUp)
+{
+    drawRect(shaderProgram, VAO, VBO, colorLocation, left, y - 0.026f, right, y + 0.026f, 0.68f, 0.82f, 0.94f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, left, y - 0.012f, right, y + 0.012f, 0.94f, 0.98f, 1.0f);
+
+    const float bumpWidth = 0.07f;
+    for (float x = left; x < right; x += bumpWidth) {
+        const float nextX = std::min(x + bumpWidth, right);
+        const float middleX = (x + nextX) * 0.5f;
+        const float peakY = y + (pointsUp ? 0.035f : -0.035f);
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation, x, y - 0.012f, nextX, y - 0.012f, middleX, peakY, 0.94f, 0.98f, 1.0f);
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation, x, y + 0.012f, nextX, y + 0.012f, middleX, peakY, 0.94f, 0.98f, 1.0f);
+    }
+}
+
+void drawStonePath(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, float left, float right, float bottom, float top)
+{
+    drawRect(shaderProgram, VAO, VBO, colorLocation, left, bottom, right, top, 0.18f, 0.20f, 0.25f);
+
+    const float tileWidth = 0.135f;
+    const float tileHeight = 0.143f;
+    const float gap = 0.006f;
+    const float tileColors[][3] = {
+        { 0.49f, 0.48f, 0.52f },
+        { 0.55f, 0.53f, 0.56f },
+        { 0.45f, 0.46f, 0.51f }
+    };
+
+    int row = 0;
+    for (float y = bottom + gap; y + tileHeight < top; y += tileHeight + gap, ++row) {
+        const float stagger = (row % 2 == 0) ? 0.0f : tileWidth * 0.5f;
+        for (float x = left - stagger; x < right; x += tileWidth + gap) {
+            const float tileLeft = std::max(x, left + gap);
+            const float tileRight = std::min(x + tileWidth, right - gap);
+            if (tileLeft >= tileRight)
+                continue;
+
+            const int color = (row + static_cast<int>((x - left) / tileWidth) + 3) % 3;
+            drawRect(shaderProgram, VAO, VBO, colorLocation, tileLeft, y, tileRight, y + tileHeight, tileColors[color][0], tileColors[color][1], tileColors[color][2]);
+        }
+    }
+}
+
+void drawTopFence(GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation, float left, float right)
+{
+    const float fenceBottom = 0.555f;
+    const float fenceTop = 0.665f;
+    const float postWidth = 0.045f;
+
+    drawRect(shaderProgram, VAO, VBO, colorLocation, left, 0.59f, right, 0.608f, 0.34f, 0.17f, 0.09f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, left, 0.635f, right, 0.651f, 0.42f, 0.23f, 0.12f);
+
+    for (float x = left; x <= right; x += 0.19f) {
+        const float postLeft = std::min(x, right - postWidth);
+        const float postRight = postLeft + postWidth;
+        drawRect(shaderProgram, VAO, VBO, colorLocation, postLeft, fenceBottom, postRight, fenceTop - 0.008f, 0.48f, 0.27f, 0.15f);
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation, postLeft, fenceTop - 0.008f, postRight, fenceTop - 0.008f, (postLeft + postRight) * 0.5f, fenceTop, 0.48f, 0.27f, 0.15f);
+        drawRect(shaderProgram, VAO, VBO, colorLocation, postLeft - 0.004f, fenceTop - 0.004f, postRight + 0.004f, fenceTop + 0.003f, 0.94f, 0.98f, 1.0f);
+    }
+}
+
+void drawChristmasTree(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float baseY, float size)
+{
+    const float trunkWidth = size * 0.10f;
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - trunkWidth, baseY, centerX + trunkWidth, baseY + size * 0.24f, 0.38f, 0.20f, 0.10f);
+
+    const float layerHeight = size * 0.34f;
+    const float widths[] = { size * 0.40f, size * 0.31f, size * 0.22f };
+    for (int layer = 0; layer < 3; ++layer) {
+        const float bottom = baseY + size * 0.18f + layer * size * 0.23f;
+        const float halfWidth = widths[layer];
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation, centerX, bottom + layerHeight, centerX - halfWidth, bottom, centerX + halfWidth, bottom, 0.04f, 0.30f, 0.20f);
+
+        drawTriangle(shaderProgram, VAO, VBO, colorLocation, centerX, bottom + layerHeight, centerX - halfWidth * 0.28f, bottom + layerHeight * 0.72f, centerX + halfWidth * 0.28f, bottom + layerHeight * 0.72f, 0.82f, 0.93f, 1.0f);
+    }
+
+    const float ornamentY[] = {
+        baseY + size * 0.34f, baseY + size * 0.52f,
+        baseY + size * 0.72f
+    };
+    const float ornamentX[] = { centerX - size * 0.14f, centerX + size * 0.12f,
+        centerX - size * 0.07f };
+    const float ornamentColors[][3] = {
+        { 0.85f, 0.12f, 0.18f }, { 1.0f, 0.76f, 0.18f },
+        { 0.85f, 0.12f, 0.18f }
+    };
+    for (int i = 0; i < 3; ++i) {
+        drawCircle(shaderProgram, VAO, VBO, colorLocation, ornamentX[i], ornamentY[i], 0.012, ornamentColors[i][0], ornamentColors[i][1], ornamentColors[i][2]);
+    }
+}
+
+void drawChristmasPresent(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float bottomY, float size, float r, float g, float b)
+{
+    const float halfWidth = size * 0.5f;
+    const float boxTop = bottomY + size * 0.72f;
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - halfWidth, bottomY, centerX + halfWidth, boxTop, r, g, b);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.09f, bottomY, centerX + size * 0.09f, boxTop + size * 0.10f, 1.0f, 0.82f, 0.28f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - halfWidth, bottomY + size * 0.32f, centerX + halfWidth, bottomY + size * 0.43f, 1.0f, 0.82f, 0.28f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation, centerX, boxTop + size * 0.08f, centerX - size * 0.18f, boxTop + size * 0.24f, centerX - size * 0.04f, boxTop + size * 0.26f, 1.0f, 0.82f, 0.28f);
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation, centerX, boxTop + size * 0.08f, centerX + size * 0.18f, boxTop + size * 0.24f, centerX + size * 0.04f, boxTop + size * 0.26f, 1.0f, 0.82f, 0.28f);
+}
+
+constexpr float HOME_BASE_DRAW_OFFSET_X = -0.24f;
+
+void drawHomeBaseRect(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float xLeft, float yBottom, float xRight, float yTop,
+    float r, float g, float b, float a = 1.0f)
+{
+    drawRect(shaderProgram, VAO, VBO, colorLocation, xLeft + HOME_BASE_DRAW_OFFSET_X, yBottom, xRight + HOME_BASE_DRAW_OFFSET_X, yTop, r, g, b, a);
+}
+
+void drawHomeBaseTriangle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float x1, float y1, float x2, float y2, float x3, float y3,
+    float r, float g, float b)
+{
+    drawTriangle(shaderProgram, VAO, VBO, colorLocation, x1 + HOME_BASE_DRAW_OFFSET_X, y1, x2 + HOME_BASE_DRAW_OFFSET_X, y2, x3 + HOME_BASE_DRAW_OFFSET_X, y3, r, g, b);
+}
+
+void drawHomeBaseCircle(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float centerY, float radius,
+    float r, float g, float b)
+{
+    drawCircle(shaderProgram, VAO, VBO, colorLocation, centerX + HOME_BASE_DRAW_OFFSET_X, centerY, radius, r, g, b);
+}
+
+void drawGingerbreadMan(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation,
+    float centerX, float bottomY, float size)
+{
+    const float cookieR = 0.58f;
+    const float cookieG = 0.27f;
+    const float cookieB = 0.12f;
+    const float icingR = 1.0f;
+    const float icingG = 0.91f;
+    const float icingB = 0.73f;
+
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.18f, bottomY + size * 0.23f, centerX + size * 0.18f, bottomY + size * 0.62f, cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.23f, bottomY + size * 0.60f, centerX + size * 0.23f, bottomY + size * 0.98f, cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.42f, bottomY + size * 0.38f, centerX - size * 0.16f, bottomY + size * 0.53f, cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX + size * 0.16f, bottomY + size * 0.38f, centerX + size * 0.42f, bottomY + size * 0.53f, cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.18f, bottomY, centerX - size * 0.04f, bottomY + size * 0.27f, cookieR, cookieG, cookieB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX + size * 0.04f, bottomY, centerX + size * 0.18f, bottomY + size * 0.27f, cookieR, cookieG, cookieB);
+
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.14f, bottomY + size * 0.84f, centerX - size * 0.06f, bottomY + size * 0.91f, icingR, icingG, icingB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX + size * 0.06f, bottomY + size * 0.84f, centerX + size * 0.14f, bottomY + size * 0.91f, icingR, icingG, icingB);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.045f, bottomY + size * 0.68f, centerX + size * 0.045f, bottomY + size * 0.74f, 0.88f, 0.10f, 0.12f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.045f, bottomY + size * 0.48f, centerX + size * 0.045f, bottomY + size * 0.54f, 0.12f, 0.62f, 0.30f);
+    drawRect(shaderProgram, VAO, VBO, colorLocation, centerX - size * 0.045f, bottomY + size * 0.32f, centerX + size * 0.045f, bottomY + size * 0.38f, 0.88f, 0.10f, 0.12f);
+}
+
+void drawChristmasHomeBase(
+    GLuint shaderProgram, GLuint VAO, GLuint VBO, GLint colorLocation)
+{
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.64f, 0.20f, -0.58f, 0.51f, 0.64f, 0.22f, 0.14f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.65f, 0.49f, -0.57f, 0.52f, 0.94f, 0.98f, 1.0f);
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation, -0.99f, 0.06f, -0.51f, 0.06f, -0.75f, 0.54f, 0.92f, 0.96f, 1.0f);
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation, -0.95f, 0.09f, -0.55f, 0.09f, -0.75f, 0.48f, 0.62f, 0.17f, 0.13f);
+
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.93f, -0.42f, -0.57f, 0.10f, 0.76f, 0.31f, 0.20f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.96f, -0.44f, -0.54f, -0.39f, 0.92f, 0.97f, 1.0f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.79f, -0.39f, -0.70f, -0.14f, 0.34f, 0.16f, 0.11f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.77f, -0.28, 0.01, 1.0f, 0.78f, 0.20f);
+
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.90f, -0.07f, -0.82f, 0.04f, 1.0f, 0.78f, 0.30f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.865f, -0.07f, -0.855f, 0.04f, 0.92f, 0.94f, 0.86f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.90f, -0.02f, -0.82f, -0.01f, 0.92f, 0.94f, 0.86f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.68f, -0.07f, -0.6f, 0.04f, 1.0f, 0.78f, 0.30f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.68f + 0.035f, -0.07f, -0.635f, 0.04f, 0.92f, 0.94f, 0.86f);
+    drawHomeBaseRect(shaderProgram, VAO, VBO, colorLocation, -0.68f, -0.02f, -0.6f, -0.01f, 0.92f, 0.94f, 0.86f);
+
+
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.745f, 0.23f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.705f, 0.19f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.785f, 0.19f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.745f, 0.15f, 0.015f, 0.05f, 0.42f, 0.19f);
+
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.725f, 0.22464f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.71036, 0.21f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.765f, 0.22464f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.77964f, 0.21f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.725f, 0.15536f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.71036f, 0.17f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.765f, 0.15536f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.77964f, 0.17f, 0.015f, 0.05f, 0.42f, 0.19f);
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.765f, 0.15536f, 0.015f, 0.05f, 0.42f, 0.19f);
+
+    drawHomeBaseCircle(shaderProgram, VAO, VBO, colorLocation, -0.745f, 0.15f, 0.013f, 0.85f, 0.08f, 0.12f);
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation, -0.7515f, 0.15f, -0.710f, 0.17f, -0.710f, 0.13f, 0.85f, 0.08f, 0.12f);
+    drawHomeBaseTriangle(shaderProgram, VAO, VBO, colorLocation, -0.7385f, 0.15f, -0.780f, 0.17f, -0.780f, 0.13f, 0.85f, 0.08f, 0.12f);
+
+
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, -0.98f, 0.53f, 0.20f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, -0.80f, 0.53f, 0.20f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, -0.90f, 0.53f, 0.20f);
+    drawChristmasTree(shaderProgram, VAO, VBO, colorLocation, -0.90f, -0.91f, 0.20f);
+    drawGingerbreadMan(shaderProgram, VAO, VBO, colorLocation, -0.78f, -0.91f, 0.13f);
+
+    drawChristmasPresent(shaderProgram, VAO, VBO, colorLocation, -0.85f + HOME_BASE_DRAW_OFFSET_X, -0.39f, 0.085f, 0.78f, 0.12f, 0.15f);
+    drawChristmasPresent(shaderProgram, VAO, VBO, colorLocation, -0.62f + HOME_BASE_DRAW_OFFSET_X, -0.39f, 0.085f, 0.10f, 0.48f, 0.26f);
+
+}
+

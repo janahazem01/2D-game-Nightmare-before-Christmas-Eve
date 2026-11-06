@@ -1,3 +1,4 @@
+
 #include "Enemy.h"
 #include "player.h"
 #include "lane.h"
@@ -55,7 +56,6 @@ namespace {
 
         return nearest;
     }
-
 }
 
 Enemy createEasyEnemy(int id, int lane, float x, float y) {
@@ -156,8 +156,8 @@ void updateEnemy(Enemy& e, float dt)
     e.blockedByPlayer = false;
     e.position.x = nextX;
 }
-void updateEnemies(std::vector<Enemy>& enemies,
-    std::vector<EnemyProjectile>& projectiles, float dt) {
+
+void updateEnemies(std::vector<Enemy>& enemies, std::vector<EnemyProjectile>& projectiles, float dt) {
     for (Enemy& e : enemies) {
         updateEnemy(e, dt);
         if (e.state == EnemyState::Dead || e.type == EnemyType::Hard) continue;
@@ -200,53 +200,61 @@ void updateEnemyProjectiles(std::vector<EnemyProjectile>& projectiles, float dt)
             continue;
 
         projectile.previousPosition = projectile.position;
-
         projectile.position.x += projectile.velocity.x * dt;
 
         if (projectile.position.x < -0.90f)
             projectile.active = false;
     }
+
     std::vector<EnemyProjectile> activeProjectiles;
+
     for (const EnemyProjectile& projectile : projectiles) {
         if (projectile.active)
             activeProjectiles.push_back(projectile);
     }
+
     projectiles = activeProjectiles;
 }
 
 bool damageEnemy(Enemy& e, int amount) {
     if (e.state == EnemyState::Dead || e.health <= 0 || amount <= 0) return false;
+
     e.health -= amount;
+
     if (e.health <= 0) {
         e.health = 0;
         e.state = EnemyState::Dead;
     }
+
     return true;
 }
 
 void prepareEnemyEncounters(std::vector<Enemy>& enemies) {
     for (Enemy& e : enemies) {
         e.blockedByPlayer = false;
+
         if (e.state != EnemyState::Dead) {
             if (nearestPlayerAtX(e, e.position.x) != NULL) e.blockedByPlayer = true;
         }
     }
 }
 
-void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies,
-    std::vector<EnemyProjectile>& projectiles, float dt) {
+void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies, std::vector<EnemyProjectile>& projectiles, float dt) {
     if (dt < 0.0f) dt = 0.0f;
     if (dt > 0.05f) dt = 0.05f;
 
     for (Enemy& e : enemies) {
         if (e.state == EnemyState::Dead) continue;
+
         Player* p = nearestPlayerAtX(e, e.position.x);
+
         if (p == NULL) {
             e.blockedByPlayer = false;
             continue;
         }
 
         e.blockedByPlayer = true;
+
         if (e.type == EnemyType::Hard && e.attackTimer >= e.attackCooldown) {
             e.attackTimer -= e.attackCooldown;
             e.state = EnemyState::Attacking;
@@ -260,26 +268,31 @@ void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies,
 
         float left = projectile.previousPosition.x;
         float right = projectile.position.x;
+
         if (left > right) {
             float temp = left;
             left = right;
             right = temp;
         }
+
         left -= PROJECTILE_HIT_DISTANCE;
         right += PROJECTILE_HIT_DISTANCE;
 
         Player* firstHit = NULL;
+
         for (Player& p : players) {
             if (living(p) == false || p.lane != projectile.lane) continue;
             if (p.position.x < left || p.position.x > right) continue;
 
             bool avoided = false;
+
             if (p.type != PlayerType::Defense) {
                 if (projectile.highAttack && p.state == PlayerState::Ducking)
                     avoided = true;
                 if (!projectile.highAttack && p.state == PlayerState::Jumping)
                     avoided = true;
             }
+
             if (avoided) continue;
 
             if (firstHit == NULL || p.position.x > firstHit->position.x)
@@ -293,22 +306,25 @@ void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies,
     }
 
     std::vector<EnemyProjectile> activeProjectiles;
+
     for (const EnemyProjectile& projectile : projectiles) {
         if (projectile.active)
             activeProjectiles.push_back(projectile);
     }
+
     projectiles = activeProjectiles;
 
     std::vector<Player> livingPlayers;
+
     for (const Player& player : players) {
         if (living(player))
             livingPlayers.push_back(player);
     }
+
     players = livingPlayers;
 }
 
-void removeDeadEnemies(std::vector<Enemy>& enemies,
-    std::vector<EnemyDeathEvent>& deaths) {
+void removeDeadEnemies(std::vector<Enemy>& enemies, std::vector<EnemyDeathEvent>& deaths) {
     std::vector<Enemy> livingEnemies;
 
     for (const Enemy& enemy : enemies) {

@@ -24,10 +24,7 @@ static int rightLegStart = 0;
 
 static const float modelScale = 0.15f;
 
-static void addVertex(
-    std::vector<float>& vertices,
-    float x, float y,
-    float r, float g, float b)
+static void addVertex(std::vector<float>& vertices, float x, float y, float r, float g, float b)
 {
     vertices.push_back(x);
     vertices.push_back(y);
@@ -50,19 +47,16 @@ bool initializeMeleeGraphics()
     int segments = 20;
     float radius = 0.12f;
 
-    addVertex(vertices, 0.0f, 0.35f,
-        1.0f, 0.8f, 0.6f);
+    addVertex(vertices, 0.0f, 0.35f, 1.0f, 0.8f, 0.6f);
 
     for (int i = 0; i <= segments; i++)
     {
-        float angle =
-            2.0f * 3.14159265f * i / segments;
+        float angle = 2.0f * 3.14159265f * i / segments;
 
         float x = radius * std::cos(angle);
         float y = 0.35f + radius * std::sin(angle);
 
-        addVertex(vertices, x, y,
-            1.0f, 0.8f, 0.6f);
+        addVertex(vertices, x, y, 1.0f, 0.8f, 0.6f);
     }
 
     headCount = (int)vertices.size() / 6 - headStart;
@@ -121,24 +115,12 @@ bool initializeMeleeGraphics()
     glBindVertexArray(meleeVAO);
     glBindBuffer(GL_ARRAY_BUFFER, meleeVBO);
 
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        vertices.size() * sizeof(float),
-        vertices.data(),
-        GL_STATIC_DRAW
-    );
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
-    glVertexAttribPointer(
-        0, 3, GL_FLOAT, GL_FALSE,
-        6 * sizeof(float), (void*)0
-    );
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
-    glVertexAttribPointer(
-        1, 3, GL_FLOAT, GL_FALSE,
-        6 * sizeof(float),
-        (void*)(3 * sizeof(float))
-    );
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
     glBindVertexArray(0);
@@ -154,14 +136,9 @@ void drawMelee(const Player& player, GLuint shaderProgram)
     glUseProgram(shaderProgram);
     glBindVertexArray(meleeVAO);
 
-    GLint transformLocation =
-        glGetUniformLocation(shaderProgram, "u_Transform");
-
-    GLint tintLocation =
-        glGetUniformLocation(shaderProgram, "u_Tint");
-
-    GLint damageLocation =
-        glGetUniformLocation(shaderProgram, "u_Damage");
+    GLint transformLocation = glGetUniformLocation(shaderProgram, "u_Transform");
+    GLint tintLocation = glGetUniformLocation(shaderProgram, "u_Tint");
+    GLint damageLocation = glGetUniformLocation(shaderProgram, "u_Damage");
 
     float damage = (5.0f - player.health) / 5.0f;
 
@@ -176,48 +153,24 @@ void drawMelee(const Player& player, GLuint shaderProgram)
 
     glm::mat4 transform(1.0f);
 
-    transform = glm::translate(
-        transform,
-        glm::vec3(
-            player.position.x,
-            player.position.y,
-            0.0f
-        )
-    );
+    transform = glm::translate(transform, glm::vec3(player.position.x, player.position.y, 0.0f));
 
     if (player.state == PlayerState::Jumping)
     {
-        transform = glm::translate(
-            transform,
-            glm::vec3(0.0f, 0.12f, 0.0f)
-        );
+        transform = glm::translate(transform, glm::vec3(0.0f, 0.12f, 0.0f));
     }
 
     if (player.state == PlayerState::Ducking)
     {
-        transform = glm::translate(
-            transform,
-            glm::vec3(0.0f, -0.04f, 0.0f)
-        );
-
-        transform = glm::scale(
-            transform,
-            glm::vec3(1.0f, 0.5f, 1.0f)
-        );
+        transform = glm::translate(transform, glm::vec3(0.0f, -0.04f, 0.0f));
+        transform = glm::scale(transform, glm::vec3(1.0f, 0.5f, 1.0f));
     }
 
-    transform = glm::scale(
-        transform,
-        glm::vec3(modelScale, modelScale, 1.0f)
-    );
+    transform = glm::scale(transform, glm::vec3(modelScale, modelScale, 1.0f));
 
-    glUniformMatrix4fv(
-        transformLocation, 1,
-        GL_FALSE, glm::value_ptr(transform)
-    );
+    glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
 
     glDrawArrays(GL_TRIANGLE_FAN, headStart, headCount);
-
     glDrawArrays(GL_TRIANGLES, hatStart, hatCount);
 
     glLineWidth(4.0f);
@@ -227,57 +180,25 @@ void drawMelee(const Player& player, GLuint shaderProgram)
 
     if (player.state == PlayerState::Moving)
     {
-        legAngle =std::sin(player.animationTime * 10.0f) * 25.0f;
+        legAngle = std::sin(player.animationTime * 10.0f) * 25.0f;
     }
 
     glm::mat4 leftLegTransform = transform;
 
-    leftLegTransform = glm::translate(
-        leftLegTransform,
-        glm::vec3(0.0f, -0.15f, 0.0f)
-    );
+    leftLegTransform = glm::translate(leftLegTransform, glm::vec3(0.0f, -0.15f, 0.0f));
+    leftLegTransform = glm::rotate(leftLegTransform, glm::radians(legAngle), glm::vec3(0.0f, 0.0f, 1.0f));
+    leftLegTransform = glm::translate(leftLegTransform, glm::vec3(0.0f, 0.15f, 0.0f));
 
-    leftLegTransform = glm::rotate(
-        leftLegTransform,
-        glm::radians(legAngle),
-        glm::vec3(0.0f, 0.0f, 1.0f)
-    );
-
-    leftLegTransform = glm::translate(
-        leftLegTransform,
-        glm::vec3(0.0f, 0.15f, 0.0f)
-    );
-
-    glUniformMatrix4fv(
-        transformLocation, 1,
-        GL_FALSE, glm::value_ptr(leftLegTransform)
-    );
-
+    glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(leftLegTransform));
     glDrawArrays(GL_LINES, leftLegStart, 2);
 
     glm::mat4 rightLegTransform = transform;
 
-    rightLegTransform = glm::translate(
-        rightLegTransform,
-        glm::vec3(0.0f, -0.15f, 0.0f)
-    );
+    rightLegTransform = glm::translate(rightLegTransform, glm::vec3(0.0f, -0.15f, 0.0f));
+    rightLegTransform = glm::rotate(rightLegTransform, glm::radians(-legAngle), glm::vec3(0.0f, 0.0f, 1.0f));
+    rightLegTransform = glm::translate(rightLegTransform, glm::vec3(0.0f, 0.15f, 0.0f));
 
-    rightLegTransform = glm::rotate(
-        rightLegTransform,
-        glm::radians(-legAngle),
-        glm::vec3(0.0f, 0.0f, 1.0f)
-    );
-
-    rightLegTransform = glm::translate(
-        rightLegTransform,
-        glm::vec3(0.0f, 0.15f, 0.0f)
-    );
-
-    glUniformMatrix4fv(
-        transformLocation, 1,
-        GL_FALSE, glm::value_ptr(rightLegTransform)
-    );
-
+    glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(rightLegTransform));
     glDrawArrays(GL_LINES, rightLegStart, 2);
 
     float candyAngle = 0.0f;
@@ -294,38 +215,21 @@ void drawMelee(const Player& player, GLuint shaderProgram)
 
         if (progress < 0.5f)
         {
-            candyAngle =
-                -130.0f * progress * 2.0f;
+            candyAngle = -130.0f * progress * 2.0f;
         }
         else
         {
-            candyAngle =
-                -130.0f * (2.0f - progress * 2.0f);
+            candyAngle = -130.0f * (2.0f - progress * 2.0f);
         }
     }
 
     glm::mat4 candyTransform = transform;
 
-    candyTransform = glm::translate(
-        candyTransform,
-        glm::vec3(-0.20f, 0.0f, 0.0f)
-    );
+    candyTransform = glm::translate(candyTransform, glm::vec3(-0.20f, 0.0f, 0.0f));
+    candyTransform = glm::rotate(candyTransform, glm::radians(-candyAngle), glm::vec3(0.0f, 0.0f, 1.0f));
+    candyTransform = glm::translate(candyTransform, glm::vec3(0.20f, 0.0f, 0.0f));
 
-    candyTransform = glm::rotate(
-        candyTransform,
-        glm::radians(-candyAngle),
-        glm::vec3(0.0f, 0.0f, 1.0f)
-    );
-
-    candyTransform = glm::translate(
-        candyTransform,
-        glm::vec3(0.20f, 0.0f, 0.0f)
-    );
-
-    glUniformMatrix4fv(
-        transformLocation, 1,
-        GL_FALSE, glm::value_ptr(candyTransform)
-    );
+    glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(candyTransform));
 
     glLineWidth(5.0f);
     glDrawArrays(GL_LINES, candyStart, candyCount);
@@ -345,18 +249,14 @@ void cleanupMeleeGraphics()
     meleeVAO = 0;
 }
 
-void updatePlayerMeleeAttacks(
-    std::vector<Enemy>& enemies,
-    float dt)
+void updatePlayerMeleeAttacks(std::vector<Enemy>& enemies, float dt)
 {
     if (dt <= 0.0f)
         return;
 
     for (Player& player : players)
     {
-        if (player.type != PlayerType::Melee ||
-            player.health <= 0 ||
-            player.state == PlayerState::Dead)
+        if (player.type != PlayerType::Melee || player.health <= 0 || player.state == PlayerState::Dead)
         {
             continue;
         }
@@ -365,21 +265,17 @@ void updatePlayerMeleeAttacks(
 
         for (Enemy& enemy : enemies)
         {
-            if (enemy.health <= 0 ||
-                enemy.state == EnemyState::Dead)
+            if (enemy.health <= 0 || enemy.state == EnemyState::Dead)
                 continue;
 
             if (player.lane != enemy.lane)
                 continue;
 
-            if (charactersCollide(
-                player.position,
-                enemy.position))
+            if (charactersCollide(player.position, enemy.position))
             {
                 foundEnemy = true;
 
-                if (player.state != PlayerState::Jumping &&
-                    player.state != PlayerState::Ducking)
+                if (player.state != PlayerState::Jumping && player.state != PlayerState::Ducking)
                 {
                     player.state = PlayerState::Attacking;
                 }

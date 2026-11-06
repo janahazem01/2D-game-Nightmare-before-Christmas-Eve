@@ -12,11 +12,7 @@ bool initializeRangedGraphics();
 
 void drawRanged(const Player& player, GLuint shaderProgram);
 
-void drawRangedMovingLegs(
-    const Player& player,
-    GLuint shaderProgram,
-    const glm::mat4& playerTransform
-);
+void drawRangedMovingLegs(const Player& player,GLuint shaderProgram,const glm::mat4& playerTransform);
 
 void drawRangedArrows(GLuint shaderProgram);
 

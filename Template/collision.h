@@ -26,18 +26,13 @@ inline bool charactersCollide(glm::vec2 pos1, glm::vec2 pos2)
     float halfWidth = 0.12f;
     float halfHeight = 0.12f;
 
-    glm::vec2 bottomLeft(
-        pos1.x - halfWidth, pos1.y - halfHeight);
+    glm::vec2 bottomLeft(pos1.x - halfWidth, pos1.y - halfHeight);
 
-    glm::vec2 bottomRight(
-        pos1.x + halfWidth, pos1.y - halfHeight);
+    glm::vec2 bottomRight(pos1.x + halfWidth, pos1.y - halfHeight);
 
-    glm::vec2 topRight(
-        pos1.x + halfWidth, pos1.y + halfHeight);
+    glm::vec2 topRight(pos1.x + halfWidth, pos1.y + halfHeight);
 
-    glm::vec2 topLeft(
-        pos1.x - halfWidth, pos1.y + halfHeight);
+    glm::vec2 topLeft(pos1.x - halfWidth, pos1.y + halfHeight);
 
-    return pointInTriangle(pos2, bottomLeft, bottomRight, topRight)
-        || pointInTriangle(pos2, bottomLeft, topRight, topLeft);
+    return pointInTriangle(pos2, bottomLeft, bottomRight, topRight)|| pointInTriangle(pos2, bottomLeft, topRight, topLeft);
 }
