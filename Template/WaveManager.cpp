@@ -1,12 +1,11 @@
 #include "WaveManager.h"
-
+#include "lane.h"
 #include <iostream>
 
 bool enemyReachedHomeBase(const Enemy& enemy)
 {
-    return enemy.position.x <= -0.86f;
+    return enemy.position.x <= HOME_BASE_EDGE_X;
 }
-
 WaveManager::WaveManager()
     : currentWave(1),
     enemiesSpawnedThisWave(0),
