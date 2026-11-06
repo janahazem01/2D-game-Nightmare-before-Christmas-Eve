@@ -20,5 +20,5 @@ struct Lane {
 
 extern Lane lanes[LANES];
 
-float laneY(int lane); //center y of a lane
-int   laneAtPoint(float x, float y); //which lane contains this point
+float laneY(int lane); 
+int   laneAtPoint(float x, float y); 

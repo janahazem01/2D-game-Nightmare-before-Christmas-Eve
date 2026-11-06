@@ -57,14 +57,12 @@ bool initializeDefenseGraphics()
     if (defenseVAO != 0) return true;
     vertices.clear(); parts.clear();
 
-    // Spear behind the stickman's left hand.
     line(-0.112f, -0.118f, -0.124f, 0.178f, 0.62f, 0.32f, 0.13f);
     triangle(-0.140f, 0.178f, -0.124f, 0.230f, -0.108f, 0.178f,
         0.56f, 0.60f, 0.65f);
     triangle(-0.124f, 0.230f, -0.108f, 0.178f, -0.124f, 0.186f,
         0.72f, 0.75f, 0.79f);
 
-    // Stickman: circular black head, neck, torso, arms and long legs.
     circle(0.0f, 0.128f, 0.035f, 0.04f, 0.04f, 0.04f, false);
     line(0.0f, 0.093f, 0.0f, -0.027f, 0.04f, 0.04f, 0.04f);
     line(0.0f, 0.066f, -0.060f, 0.026f, 0.04f, 0.04f, 0.04f);
@@ -78,25 +76,20 @@ bool initializeDefenseGraphics()
     line(-0.034f, -0.171f, -0.050f, -0.174f, 0.04f, 0.04f, 0.04f);
     line(0.045f, -0.171f, 0.060f, -0.174f, 0.04f, 0.04f, 0.04f);
 
-    // Gingerbread man's rounded head and body, held in the right hand.
     const float brownR = 0.66f, brownG = 0.34f, brownB = 0.15f;
     circle(0.100f, 0.045f, 0.029f, brownR, brownG, brownB, true);
-    // Body and arms: overlapping filled circles make a rounded silhouette.
     circle(0.100f, -0.012f, 0.037f, brownR, brownG, brownB, true);
     circle(0.058f, -0.010f, 0.018f, brownR, brownG, brownB, true);
     circle(0.142f, -0.010f, 0.018f, brownR, brownG, brownB, true);
     circle(0.077f, -0.051f, 0.019f, brownR, brownG, brownB, true);
     circle(0.123f, -0.051f, 0.019f, brownR, brownG, brownB, true);
-    // Eyes and smile.
     circle(0.091f, 0.052f, 0.0035f, 0.10f, 0.07f, 0.04f, true);
     circle(0.109f, 0.052f, 0.0035f, 0.10f, 0.07f, 0.04f, true);
     line(0.091f, 0.036f, 0.100f, 0.031f, 1.0f, 0.96f, 0.86f);
     line(0.100f, 0.031f, 0.109f, 0.036f, 1.0f, 0.96f, 0.86f);
-    // Candy buttons.
     circle(0.100f, 0.010f, 0.004f, 0.91f, 0.20f, 0.24f, true);
     circle(0.100f, -0.006f, 0.004f, 0.18f, 0.66f, 0.32f, true);
     circle(0.100f, -0.022f, 0.004f, 0.91f, 0.20f, 0.24f, true);
-    // White icing on hands and feet.
     line(0.051f, -0.011f, 0.060f, -0.005f, 1.0f, 0.96f, 0.86f);
     line(0.140f, -0.005f, 0.149f, -0.011f, 1.0f, 0.96f, 0.86f);
     line(0.070f, -0.056f, 0.078f, -0.051f, 1.0f, 0.96f, 0.86f);

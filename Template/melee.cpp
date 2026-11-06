@@ -11,7 +11,6 @@
 #include <cmath>
 #include <vector>
 
-// Graphics variables
 static GLuint meleeVAO = 0;
 static GLuint meleeVBO = 0;
 
@@ -25,7 +24,6 @@ static int rightLegStart = 0;
 
 static const float modelScale = 0.15f;
 
-// Add one vertex: position + RGB color
 static void addVertex(
     std::vector<float>& vertices,
     float x, float y,
@@ -40,7 +38,6 @@ static void addVertex(
     vertices.push_back(b);
 }
 
-// Initialize melee graphics
 bool initializeMeleeGraphics()
 {
     if (meleeVAO != 0)
@@ -48,7 +45,6 @@ bool initializeMeleeGraphics()
 
     std::vector<float> vertices;
 
-    // 1. Circular head
     headStart = (int)vertices.size() / 6;
 
     int segments = 20;
@@ -71,50 +67,41 @@ bool initializeMeleeGraphics()
 
     headCount = (int)vertices.size() / 6 - headStart;
 
-    // 2. Black stickman body
     bodyStart = (int)vertices.size() / 6;
 
-    // Spine
     addVertex(vertices, 0.0f, 0.23f, 0, 0, 0);
     addVertex(vertices, 0.0f, -0.15f, 0, 0, 0);
 
-    // Left arm - holds candy cane
     addVertex(vertices, 0.0f, 0.12f, 0, 0, 0);
     addVertex(vertices, -0.20f, 0.0f, 0, 0, 0);
 
-    // Right arm
     addVertex(vertices, 0.0f, 0.12f, 0, 0, 0);
     addVertex(vertices, 0.22f, 0.05f, 0, 0, 0);
 
     bodyCount = (int)vertices.size() / 6 - bodyStart;
 
-    // 3. Left leg
     leftLegStart = (int)vertices.size() / 6;
 
     addVertex(vertices, 0.0f, -0.15f, 0, 0, 0);
     addVertex(vertices, -0.12f, -0.45f, 0, 0, 0);
 
-    // 4. Right leg
     rightLegStart = (int)vertices.size() / 6;
 
     addVertex(vertices, 0.0f, -0.15f, 0, 0, 0);
     addVertex(vertices, 0.12f, -0.45f, 0, 0, 0);
 
-    // 5. Red Christmas hat
     hatStart = (int)vertices.size() / 6;
 
     addVertex(vertices, -0.08f, 0.44f, 1, 0, 0);
     addVertex(vertices, 0.14f, 0.42f, 1, 0, 0);
     addVertex(vertices, 0.18f, 0.68f, 1, 0, 0);
 
-    // White pom-pom
     addVertex(vertices, 0.18f, 0.68f, 1, 1, 1);
     addVertex(vertices, 0.22f, 0.72f, 1, 1, 1);
     addVertex(vertices, 0.14f, 0.72f, 1, 1, 1);
 
     hatCount = (int)vertices.size() / 6 - hatStart;
 
-    // 6. Candy cane held in LEFT hand
     candyStart = (int)vertices.size() / 6;
 
     addVertex(vertices, -0.20f, 0.0f, 1, 0, 0);
@@ -128,7 +115,6 @@ bool initializeMeleeGraphics()
 
     candyCount = (int)vertices.size() / 6 - candyStart;
 
-    // Create VAO and VBO
     glGenVertexArrays(1, &meleeVAO);
     glGenBuffers(1, &meleeVBO);
 
@@ -142,14 +128,12 @@ bool initializeMeleeGraphics()
         GL_STATIC_DRAW
     );
 
-    // Position attribute
     glVertexAttribPointer(
         0, 3, GL_FLOAT, GL_FALSE,
         6 * sizeof(float), (void*)0
     );
     glEnableVertexAttribArray(0);
 
-    // Color attribute
     glVertexAttribPointer(
         1, 3, GL_FLOAT, GL_FALSE,
         6 * sizeof(float),
@@ -162,7 +146,6 @@ bool initializeMeleeGraphics()
     return true;
 }
 
-// Draw melee player
 void drawMelee(const Player& player, GLuint shaderProgram)
 {
     if (meleeVAO == 0)
@@ -180,7 +163,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
     GLint damageLocation =
         glGetUniformLocation(shaderProgram, "u_Damage");
 
-    // Health-based redness
     float damage = (5.0f - player.health) / 5.0f;
 
     if (damage < 0.0f)
@@ -192,7 +174,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
     glUniform1f(damageLocation, damage);
     glUniform4f(tintLocation, 1, 1, 1, 1);
 
-    // Player position
     glm::mat4 transform(1.0f);
 
     transform = glm::translate(
@@ -204,7 +185,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
         )
     );
 
-    // Jump animation
     if (player.state == PlayerState::Jumping)
     {
         transform = glm::translate(
@@ -213,7 +193,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
         );
     }
 
-    // Duck animation
     if (player.state == PlayerState::Ducking)
     {
         transform = glm::translate(
@@ -227,7 +206,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
         );
     }
 
-    // Scale the player
     transform = glm::scale(
         transform,
         glm::vec3(modelScale, modelScale, 1.0f)
@@ -238,17 +216,13 @@ void drawMelee(const Player& player, GLuint shaderProgram)
         GL_FALSE, glm::value_ptr(transform)
     );
 
-    // Draw head
     glDrawArrays(GL_TRIANGLE_FAN, headStart, headCount);
 
-    // Draw hat
     glDrawArrays(GL_TRIANGLES, hatStart, hatCount);
 
-    // Draw body
     glLineWidth(4.0f);
     glDrawArrays(GL_LINES, bodyStart, bodyCount);
 
-    // Walking leg animation
     float legAngle = 0.0f;
 
     if (player.state == PlayerState::Moving)
@@ -256,7 +230,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
         legAngle =std::sin(player.animationTime * 10.0f) * 25.0f;
     }
 
-    // Left leg rotation
     glm::mat4 leftLegTransform = transform;
 
     leftLegTransform = glm::translate(
@@ -282,7 +255,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
 
     glDrawArrays(GL_LINES, leftLegStart, 2);
 
-    // Right leg rotation
     glm::mat4 rightLegTransform = transform;
 
     rightLegTransform = glm::translate(
@@ -308,7 +280,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
 
     glDrawArrays(GL_LINES, rightLegStart, 2);
 
-    // Candy cane attack animation
     float candyAngle = 0.0f;
 
     if (player.state == PlayerState::Attacking)
@@ -333,7 +304,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
         }
     }
 
-    // Rotate candy cane around LEFT hand
     glm::mat4 candyTransform = transform;
 
     candyTransform = glm::translate(
@@ -363,7 +333,6 @@ void drawMelee(const Player& player, GLuint shaderProgram)
     glBindVertexArray(0);
 }
 
-// Cleanup
 void cleanupMeleeGraphics()
 {
     if (meleeVBO != 0)
@@ -376,7 +345,6 @@ void cleanupMeleeGraphics()
     meleeVAO = 0;
 }
 
-// Melee attack logic
 void updatePlayerMeleeAttacks(
     std::vector<Enemy>& enemies,
     float dt)
@@ -404,7 +372,6 @@ void updatePlayerMeleeAttacks(
             if (player.lane != enemy.lane)
                 continue;
 
-            // Existing collision logic
             if (charactersCollide(
                 player.position,
                 enemy.position))

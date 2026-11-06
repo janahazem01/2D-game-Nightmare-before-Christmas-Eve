@@ -5,7 +5,6 @@
 
 std::vector<Collectible> collectibles;
 
-// Spawn a collectible
 void spawnCollectible(const glm::vec2 position, int lane, int value)
 {
     Collectible collectible{};
@@ -18,16 +17,13 @@ void spawnCollectible(const glm::vec2 position, int lane, int value)
     collectibles.push_back(collectible);
 }
 
-// Check collision between a player and a collectible
 bool playerCollidesWithCollectible(
     const Player player,
     const Collectible collectible)
 {
-    // They must be in the same lane
     if (player.lane != collectible.lane)
         return false;
 
-    // Dead players cannot collect items
     if (player.health <= 0 || player.state == PlayerState::Dead)
         return false;
 
@@ -52,13 +48,11 @@ bool playerCollidesWithCollectible(
             topLeft);
 }
 
-// Collect items that collide with players
 int collectCollidingCollectibles(
     const std::vector<Player> playersInGame)
 {
     int collectedValue = 0;
 
-    // Use & to modify the actual collectible
     for (Collectible& collectible : collectibles)
     {
         if (collectible.collected == false)
@@ -78,7 +72,6 @@ int collectCollidingCollectibles(
     return collectedValue;
 }
 
-// Remove collected items from the vector
 void removeCollectedCollectibles()
 {
     collectibles.erase(

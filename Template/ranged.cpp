@@ -18,10 +18,7 @@ static int arrowCount = 0;
 
 bool initializeRangedGraphics()
 {
-    // Every vertex: x, y, z, red, green, blue.
-        // All shapes are near (0,0); drawRanged moves them to the lane.
     float vertices[] = {
-        // --- 1. PRESENT BOX HEAD (Silver box: 2 triangles, 6 vertices: 0..5) ---
         -0.035f, 0.04f, 0,  0.85f, 0.85f, 0.85f,
          0.035f, 0.04f, 0,  0.85f, 0.85f, 0.85f,
          0.035f, 0.11f, 0,  0.85f, 0.85f, 0.85f,
@@ -29,13 +26,11 @@ bool initializeRangedGraphics()
          0.035f, 0.11f, 0,  0.85f, 0.85f, 0.85f,
         -0.035f, 0.11f, 0,  0.85f, 0.85f, 0.85f,
 
-        // --- 2. RED RIBBONS ON HEAD (Red lines/cross: 4 vertices / 2 lines: 6..9) ---
         -0.035f, 0.075f, 0, 0.90f, 0.10f, 0.10f,
          0.035f, 0.075f, 0, 0.90f, 0.10f, 0.10f,
          0.000f, 0.040f, 0, 0.90f, 0.10f, 0.10f,
          0.000f, 0.110f, 0, 0.90f, 0.10f, 0.10f,
 
-         // --- 3. GIFT BOW ON TOP (Red bow loops: 6 vertices / 3 lines: 10..15) ---
          -0.015f, 0.110f, 0, 0.90f, 0.10f, 0.10f,
          -0.000f, 0.135f, 0, 0.90f, 0.10f, 0.10f,
          -0.000f, 0.135f, 0, 0.90f, 0.10f, 0.10f,
@@ -43,37 +38,29 @@ bool initializeRangedGraphics()
          -0.010f, 0.125f, 0, 0.90f, 0.10f, 0.10f,
           0.010f, 0.125f, 0, 0.90f, 0.10f, 0.10f,
 
-          // --- 4. GREEN TINSEL SCARF AROUND NECK (Green lines: 4 vertices / 2 lines: 16..19) ---
           -0.030f, 0.035f, 0, 0.10f, 0.60f, 0.20f,
            0.030f, 0.035f, 0, 0.10f, 0.60f, 0.20f,
           -0.025f, 0.028f, 0, 0.10f, 0.70f, 0.30f,
            0.025f, 0.028f, 0, 0.10f, 0.70f, 0.30f,
 
-           // --- 5. GREEN STICKMAN SPINE & TORSO (2 vertices / 1 line: 20..21) ---
             0.000f,  0.030f, 0, 0.12f, 0.68f, 0.26f,
             0.000f, -0.050f, 0, 0.12f, 0.68f, 0.26f,
 
-            // --- 6. GREEN ARMS (4 vertices / 2 lines: 22..25) ---
-            // Left arm (relaxed/swinging)
              0.000f,  0.015f, 0, 0.12f, 0.68f, 0.26f,
             -0.045f, -0.015f, 0, 0.12f, 0.68f, 0.26f,
-            // Right arm (holding launcher forward)
              0.000f,  0.015f, 0, 0.12f, 0.68f, 0.26f,
              0.055f,  0.010f, 0, 0.12f, 0.68f, 0.26f,
 
-             // --- 7. ORNAMENT BALL LAUNCHER / SLING (4 vertices / 2 lines: 26..29) ---
               0.055f,  0.035f, 0, 0.75f, 0.55f, 0.15f,
               0.055f, -0.015f, 0, 0.75f, 0.55f, 0.15f,
-              0.055f,  0.035f, 0, 0.90f, 0.90f, 0.90f, // launcher string/band
+              0.055f,  0.035f, 0, 0.90f, 0.90f, 0.90f, 
               0.035f,  0.010f, 0, 0.90f, 0.90f, 0.90f,
 
-              // --- 8. GREEN BENT ACTION LEGS (Left Leg: 4 vertices / 2 line segments: 30..33) ---
                0.000f, -0.050f, 0, 0.12f, 0.68f, 0.26f,
               -0.025f, -0.080f, 0, 0.12f, 0.68f, 0.26f,
               -0.025f, -0.080f, 0, 0.12f, 0.68f, 0.26f,
               -0.015f, -0.115f, 0, 0.12f, 0.68f, 0.26f,
 
-              // --- 9. GREEN BENT ACTION LEGS (Right Leg: 4 vertices / 2 line segments: 34..37) ---
                0.000f, -0.050f, 0, 0.12f, 0.68f, 0.26f,
                0.025f, -0.080f, 0, 0.12f, 0.68f, 0.26f,
                0.025f, -0.080f, 0, 0.12f, 0.68f, 0.26f,
@@ -91,15 +78,11 @@ bool initializeRangedGraphics()
     glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 
-    // Projectile: Christmas Ornament Ball (Circular bauble with a cap loop on top)
     float arrowVertices[] = {
-        // Ball body: triangle fan approximation or line loop / small filled triangles (represented here as shiny red/pink circle lines & cap)
-        // Cap and loop (2 lines)
         -0.008f, 0.018f, 0,  0.80f, 0.70f, 0.20f,
          0.008f, 0.018f, 0,  0.80f, 0.70f, 0.20f,
          0.000f, 0.018f, 0,  0.80f, 0.70f, 0.20f,
          0.000f, 0.025f, 0,  0.80f, 0.70f, 0.20f,
-         // Spherical ornament body outline / cross (4 lines forming a glowing Christmas bauble ball)
          -0.015f,  0.005f, 0,  0.92f, 0.15f, 0.15f,
           0.015f,  0.005f, 0,  0.92f, 0.15f, 0.15f,
           0.000f,  0.020f, 0,  0.92f, 0.15f, 0.15f,
@@ -118,7 +101,6 @@ bool initializeRangedGraphics()
     return true;
 }
 
-// Rotate the legs around the hip while the ranged player walks.
 void drawRangedMovingLegs(const Player& player, GLuint shaderProgram, const glm::mat4& playerTransform)
 {
     GLint transformLocation = glGetUniformLocation(shaderProgram, "u_Transform");
@@ -157,7 +139,6 @@ void drawRanged(const Player& player, GLuint shaderProgram)
     if (player.state == PlayerState::Jumping)
         transform = glm::translate(transform, glm::vec3(0, 0.12f, 0));
 
-    // Handle ducking state scaling/translation
     if (player.state == PlayerState::Ducking) {
         transform = glm::translate(transform, glm::vec3(0, -0.035f, 0));
         transform = glm::scale(transform, glm::vec3(1, 0.65f, 1));
@@ -165,22 +146,21 @@ void drawRanged(const Player& player, GLuint shaderProgram)
 
     glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
 
-    // Draw Present Box Head (Triangles: indices 0 to 5)
     glDrawArrays(GL_TRIANGLES, 0, 6);
 
-    // Draw Ribbons, Bow, Scarf, Body, Limbs, and Launcher (Lines)
+
     glLineWidth(3);
-    glDrawArrays(GL_LINES, 6, 4); // Ribbons (indices 6..9)
-    glDrawArrays(GL_LINES, 10, 6); // Bow (indices 10..15)
+    glDrawArrays(GL_LINES, 6, 4); 
+    glDrawArrays(GL_LINES, 10, 6); 
     glLineWidth(4);
-    glDrawArrays(GL_LINES, 16, 4); // Scarf (indices 16..19)
+    glDrawArrays(GL_LINES, 16, 4); 
     glLineWidth(3);
-    glDrawArrays(GL_LINES, 20, 2); // Spine (indices 20..21)
+    glDrawArrays(GL_LINES, 20, 2); 
     glLineWidth(4);
-    glDrawArrays(GL_LINES, 22, 4); // Arms (indices 22..25)
-    glDrawArrays(GL_LINES, 26, 4); // Launcher (indices 26..29)
+    glDrawArrays(GL_LINES, 22, 4); 
+    glDrawArrays(GL_LINES, 26, 4); 
     glLineWidth(3);
-    drawRangedMovingLegs(player, shaderProgram, transform); // Animated legs
+    drawRangedMovingLegs(player, shaderProgram, transform); 
 
     glBindVertexArray(0);
 }
@@ -200,7 +180,7 @@ void drawRangedArrows(GLuint shaderProgram)
         glm::mat4 transform(1.0f);
         transform = glm::translate(transform, glm::vec3(arrows[i].position, 0));
         glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
-        glDrawArrays(GL_LINES, 0, 8); // Draw Christmas ornament ball projectile
+        glDrawArrays(GL_LINES, 0, 8); 
     }
     glBindVertexArray(0);
 }
@@ -213,7 +193,6 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
     if (dt > 0.05f)
         dt = 0.05f;
 
-    // Find enemies and shoot ornament balls.
     for (int i = 0; i < (int)players.size(); i++)
     {
         Player& player = players[i];
@@ -287,7 +266,6 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
         }
     }
 
-    // Move projected ornament balls and detect collisions with enemies.
     for (int i = 0; i < arrowCount; i++)
     {
         if (!arrows[i].active)
@@ -323,7 +301,6 @@ void updatePlayerRangedAttacks(std::vector<Enemy>& enemies, float dt)
         }
     }
 
-    // Remove inactive projectiles.
     for (int i = 0; i < arrowCount; i++)
     {
         if (!arrows[i].active)

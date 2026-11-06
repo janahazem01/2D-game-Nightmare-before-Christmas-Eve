@@ -174,13 +174,11 @@ void updateEnemies(std::vector<Enemy>& enemies,
 
         if (e.type == EnemyType::Easy)
         {
-            // Upper projectile: player ducks to avoid it
             p.highAttack = true;
             p.position.y = e.position.y + 0.10f;
         }
         else
         {
-            // Lower projectile: player jumps to avoid it
             p.highAttack = false;
             p.position.y = e.position.y - 0.08f;
         }

@@ -25,7 +25,6 @@ void finishDefensePlacement(float mouseX, float mouseY) {
     if (mouseX < lane.xStart || mouseX > lane.xEnd ||
         mouseY < lane.yBottom || mouseY >= lane.yTop) return;
 
-    // The purchase was already charged. Do not charge again.
     spawnPlayer(PlayerType::Defense, defenseLane);
     players.back().position.x = mouseX;
     players.back().position.y = laneY(defenseLane);
@@ -35,7 +34,7 @@ void finishDefensePlacement(float mouseX, float mouseY) {
 int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard card) {
     PlayerType type;
     if (!toPlayerType(card, type)) return 0;
-    if (defensePending) return 0; // Finish the previous placement first.
+    if (defensePending) return 0; 
 
     bool anySelected = false;
     for (int i = 0; i < LANES; ++i)
@@ -45,8 +44,6 @@ int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard ca
         return 0;
     }
 
-    // Only Defense gets mouse-position placement.
-    // When several lanes are selected, use the first selected lane.
     if (type == PlayerType::Defense) {
         for (int i = 0; i < LANES; ++i) {
             if (!lanes[i].isSelected) continue;
@@ -59,7 +56,6 @@ int placePlayersInSelectedLanes(ProgressionManager& progression, SelectedCard ca
         }
     }
 
-    // Original Melee/Ranged logic unchanged.
     int placed = 0;
     for (int i = 0; i < LANES; ++i) {
         if (!lanes[i].isSelected) continue;

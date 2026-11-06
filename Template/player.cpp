@@ -161,20 +161,9 @@ static void drawHealthBar(
         player.position.x,
         player.position.y + 0.20f
     );
-}//static void drawHealthBar(const Player& player)
-//{
-//    glUseProgram(playerShaderProgram);
-//
-//    drawHealthNumber(
-//        player.health,
-//        player.position.x - 0.0175f,
-//        player.position.y + 0.18f
-//    );
-//}
-
+}
 void spawnPlayer(PlayerType type, int lane)
 {
-    //if (lane < 0 || lane >= LANES) return;
     Player player{};
     player.id = nextPlayerId++;
     player.type = type;
@@ -204,11 +193,6 @@ void spawnPlayer(PlayerType type, int lane)
     players.push_back(player);
     std::cout << "Spawned player " << player.id << " in lane " << lane + 1 << "\n";
 }
-
-//void spawnMelee(int lane)
-//{
-//    spawnPlayer(PlayerType::Melee, lane);
-//}
 
 void resetPlayers()
 {
@@ -245,7 +229,6 @@ bool initializePlayerGraphics()
     initializeHealth();
     return true;
 }
-// 1. Update jumping and ducking timers
 void updatePlayerAction(Player& player, float dt)
 {
     player.animationTime += dt;
@@ -264,14 +247,11 @@ void updatePlayerAction(Player& player, float dt)
 }
 
 
-// 2. Check whether a player is touching an enemy
 bool playerTouchesEnemy(const Player& player, const Enemy& enemy,glm::vec2 position)
 {
     if (enemy.health <= 0 || enemy.state == EnemyState::Dead)
         return false;
 
-   /* if (player.lane != enemy.lane)
-        return false;*/
 
     float x = position.x;
     float y = position.y;
@@ -286,7 +266,6 @@ bool playerTouchesEnemy(const Player& player, const Enemy& enemy,glm::vec2 posit
 }
 
 
-// 3. Check collision with all enemies
 bool isTouchingAnyEnemy(const Player& player,
     const std::vector<Enemy>& enemies,
     glm::vec2 position)
@@ -303,7 +282,6 @@ bool isTouchingAnyEnemy(const Player& player,
 }
 
 
-// 4. Check whether a player is allowed to move
 bool canPlayerMove(const Player& player)
 {
     return player.state == PlayerState::Moving ||
@@ -312,7 +290,6 @@ bool canPlayerMove(const Player& player)
 }
 
 
-// 5. Move the player while checking for collisions
 void movePlayer(Player& player, float dt,
     const std::vector<Enemy>& enemies)
 {
@@ -344,7 +321,6 @@ void movePlayer(Player& player, float dt,
 }
 
 
-// 6. Update one player
 void updateOnePlayer(Player& player, float dt,
     const std::vector<Enemy>& enemies)
 {
@@ -356,9 +332,6 @@ void updateOnePlayer(Player& player, float dt,
 
     if (player.state == PlayerState::Dead)
         return;
-
-   /* if (player.lane < 0 || player.lane >= LANES)
-        return;*/
 
     updatePlayerAction(player, dt);
 
@@ -378,7 +351,6 @@ void updateOnePlayer(Player& player, float dt,
 }
 
 
-// 7. Remove players that reach the end of their lane
 void removePlayersAtEnd()
 {
     for (int i = 0; i < (int)players.size(); i++)
@@ -397,7 +369,6 @@ void removePlayersAtEnd()
 }
 
 
-// MAIN UPDATE FUNCTION
 void update(float dt, const std::vector<Enemy>& enemies)
 {
     if (dt < 0.0f)
@@ -420,7 +391,6 @@ void update(float dt)
 }
 
 
-// Draw only a preview. This player is not added to the game or combat system.
 
 float getPlayerDamage(const Player& player)
 {
@@ -467,7 +437,6 @@ void render()
         drawHealthBar(player, textRenderer);
     }
 
-    // Draw arrows after drawing all players
     drawRangedArrows(playerShaderProgram);
 
     glUseProgram(0);
