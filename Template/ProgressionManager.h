@@ -1,6 +1,6 @@
+
 #pragma once
 
-// --- Task 4.1: Progression & Game States ---
 enum class GameState {
     MAIN_MENU,
     CUTSCENE,
@@ -10,7 +10,6 @@ enum class GameState {
     WIN
 };
 
-// --- Task 4.7: Card Selection & UI Data ---
 enum class SelectedCard { NONE, MELEE, RANGED, DEFENSE };
 
 struct PlayerCardUI {
@@ -21,17 +20,17 @@ struct PlayerCardUI {
 
 class ProgressionManager {
 public:
-    // --- Economy Constants (Tasks 4.2 - 4.6) ---
     static const int MELEE_COST = 10;
     static const int RANGED_UNLOCK_THRESHOLD = MELEE_COST * 2;
     static const int DEFENSE_UNLOCK_THRESHOLD = MELEE_COST * 3;
-    static const int STARTING_COINS = MELEE_COST * 3;
+    static const int STARTING_COINS = 40;
 
     GameState currentState;
     int currentCoins;
     SelectedCard currentSelectedCard;
     bool rangedUnlocked;
     bool defenseUnlocked;
+    int meleePlayersPurchased;
     PlayerCardUI cards[3];
 
     ProgressionManager();
