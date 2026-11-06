@@ -875,71 +875,52 @@ MenuCommand getMenuCommandAt(
     return MenuCommand::NONE;
 }
 
-int main()
-{
-    // 1. Initialize GLFW.
-    if (!glfwInit())
-    {
+int main(){
+    if (!glfwInit()){
         std::cerr << "Failed to initialize GLFW.\n";
         return -1;
     }
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(
-        GLFW_OPENGL_PROFILE,
-        GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint( GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     //glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
-    GLFWwindow* window = glfwCreateWindow(
-        WIDTH,
-        HEIGHT,
-        "Game World - Member 4 Progression & Economy",
-        nullptr,
-        nullptr);
+    GLFWwindow* window = glfwCreateWindow( WIDTH, HEIGHT, "Game World", nullptr, nullptr);
 
-    if (!window)
-    {
+    if (!window){
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
         return -1;
     }
-
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 
-    // 2. Initialize GLAD.
-    if (!gladLoadGLLoader(
-        reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
-    {
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)){
         std::cerr << "Failed to initialize GLAD.\n";
-
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
     }
 
     //glViewport(0, 0, WIDTH, HEIGHT);
-    int fbW, fbH;
-    glfwGetFramebufferSize(window, &fbW, &fbH);
-    applyViewport(fbW, fbH);
+    int framebufferWidth, framebufferHeight;
+    glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+    applyViewport(framebufferWidth, framebufferHeight);
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
     glfwSetMouseButtonCallback(window, mouseButtonCallback);
 
-    // 3. Initialize the world shader.
     GLuint worldShaderProgram = createWorldShaderProgram();
 
-    if (worldShaderProgram == 0)
-    {
+    if (worldShaderProgram == 0){
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
     }
 
-    GLint colorLocation =
-        glGetUniformLocation(worldShaderProgram, "uColor");
+    GLint colorLocation = glGetUniformLocation(worldShaderProgram, "uColor");
 
-    // 4. Create the world VAO and VBO.
+    //world VAO and VBO.
     GLuint worldVAO;
     GLuint worldVBO;
 
@@ -949,24 +930,16 @@ int main()
     glBindVertexArray(worldVAO);
     glBindBuffer(GL_ARRAY_BUFFER, worldVBO);
 
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        36 * sizeof(float),
-        nullptr,
-        GL_DYNAMIC_DRAW);
+    glBufferData( GL_ARRAY_BUFFER, 36 * sizeof(float), nullptr, GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(
-        0, 2, GL_FLOAT, GL_FALSE,
-        2 * sizeof(float), (void*)0);
-
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 
-    // 5. Initialize player rendering.
-    if (!initializePlayerGraphics())
-    {
+    //player rendering
+    if (!initializePlayerGraphics()){
         std::cerr << "Failed to initialize player graphics.\n";
 
         glDeleteBuffers(1, &worldVBO);
@@ -978,8 +951,6 @@ int main()
         return -1;
     }
 
-    // MEMBER 3: Initialize separate enemy renderer without modifying
-    // Member 1 world shader or Member 2 player shader.
     if (!EnemyGraphics::initialize()) {
         std::cerr << "Failed to initialize enemy graphics.\n";
         cleanupPlayerGraphics();
@@ -1010,10 +981,9 @@ int main()
     int nextEnemyId = 1;
     WaveManager waveManager;
 
-    // Keyboard controls are handled by player.cpp.
     glfwSetKeyCallback(window, gameKeyCallback);
 
-    // World colors.
+    //world colors
     const float backgroundR = 0.08f;
     const float backgroundG = 0.10f;
     const float backgroundB = 0.14f;
@@ -1030,9 +1000,7 @@ int main()
     const float selectedG = 0.82f;
     const float selectedB = 0.78f;
 
-    //int hoveredLane = -1;
     int hoveredCard = -1;
-    //bool leftMouseWasDown = false;
     bool restartKeyWasDown = false;
     bool escapeWasDown = false;
     bool hasActiveGame = false;
@@ -1054,16 +1022,6 @@ int main()
         };
 
     double previousTime = glfwGetTime();
-
-    /*std::cout << "Controls:\n"
-        << "  Mouse click on Card: select troop type\n"
-        << "  Mouse click on Lane: place selected troop or toggle lane\n"
-        << "  1, 2, 3: choose a keyboard lane\n"
-        << "  SPACE: spawn a Melee player\n"
-        << "  W / UP: jump\n"
-        << "  S / DOWN: duck\n"
-        << "  R: restart after win or loss\n"
-        << "  ESC: pause / menu / exit\n";*/
     std::cout << "Controls:\n"
         << "  Click a lane: select / deselect it (several allowed)\n"
         << "  Click an unlocked card: place that troop in every selected lane\n"
@@ -1072,7 +1030,7 @@ int main()
         << "  R: restart after win or loss\n"
         << "  ESC: pause / menu / exit\n";
 
-    // 6. Main game loop.
+    //MAIN GAME LOOP
     while (!glfwWindowShouldClose(window))
     {
         double currentTime = glfwGetTime();
@@ -1116,13 +1074,13 @@ int main()
         }
         restartKeyWasDown = restartKeyDown;
 
-        // Get mouse position in normalized device coordinates.
+        //get mouse pos in ndc
         double mouseX;
         double mouseY;
 
         getMouseNDC(window, mouseX, mouseY);
 
-        // 1. Check UI Card Hover (Section 4.2: ignore locked cards)
+      
         hoveredCard = -1;
         for (int i = 0; i < 3; i++) {
             if (gameProgression.isCardUnlocked(gameProgression.cards[i].type)) {
@@ -1134,13 +1092,12 @@ int main()
             }
         }
 
-        // Find the lane under the cursor unless the pointer is over a card.
+        //find lane under the cursor unless the pointer is over a card
         if (hoveredCard == -1)
             updateHoveredLane(mouseX, mouseY);
         else
             hoveredLane = -1;
 
-        // The input callback records each click; the game loop handles it here.
         const bool clicked = consumeLeftClick();
         if (clicked) {
             if (gameProgression.currentState != GameState::PLAYING) {
@@ -1183,7 +1140,7 @@ int main()
             }
             else if (isDefensePlacementPending())
             {
-                // The next click places Defense, rather than selecting another lane.
+                //the next click places defense rather than selecting another lane
                 finishDefensePlacement(static_cast<float>(mouseX),
                     static_cast<float>(mouseY));
             }
@@ -1249,11 +1206,11 @@ int main()
         }
         enforceLaneLocks(enemies);
 
-        // Clear the screen.
+        //clear the screen
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // Draw the background.
+        //draw the background
         drawRect(
             worldShaderProgram, worldVAO, worldVBO, colorLocation,
             -1.0f, -1.0f, 1.0f, 1.0f,
@@ -1268,7 +1225,7 @@ int main()
             continue;
         }
 
-        // Draw lanes and show hover/selection states.
+        //draw lanes and show hover/selection states
         for (int i = 0; i < LANES; ++i)
         {
             float r = laneR;
@@ -1298,8 +1255,8 @@ int main()
                 lanes[i].yTop,
                 r, g, b);
 
-            // Small marker on the left side of selected lanes.
-            if (lanes[i].isSelected)
+
+			if (lanes[i].isSelected) //draws a small vertical bar on the left edge of selected lanes
             {
                 drawRect(
                     worldShaderProgram, worldVAO, worldVBO, colorLocation,
@@ -1397,7 +1354,7 @@ int main()
         glfwSwapBuffers(window);
     }
 
-    // 7. Clean up graphics resources while the context still exists.
+    //clean up graphics resources
     textRenderer.cleanup();
     EnemyGraphics::cleanup();
     cleanupPlayerGraphics();
