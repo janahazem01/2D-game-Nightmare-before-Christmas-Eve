@@ -12,7 +12,7 @@ float laneY(int lane)
         return 0.0f;
     return (lanes[lane].yBottom + lanes[lane].yTop) / 2.0f;
 }
-// yBottom <= y < yTop means a point on a shared border belongs to exactly one lane.
+
 int laneAtPoint(float x, float y)
 {
     for (int i = 0; i < LANES; ++i)

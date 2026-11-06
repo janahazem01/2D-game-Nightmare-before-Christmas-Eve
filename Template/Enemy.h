@@ -1,8 +1,9 @@
+
 #pragma once
+
 #include <glm/glm.hpp>
 #include <vector>
 
-// All lane indices are 0, 1, 2, matching lane.h and player.h.
 enum class EnemyType { Easy, Medium, Hard };
 enum class EnemyState { Moving, Attacking, Dead };
 
@@ -43,19 +44,29 @@ struct EnemyDeathEvent {
 Enemy createEasyEnemy(int id, int lane, float x, float y);
 Enemy createMediumEnemy(int id, int lane, float x, float y);
 Enemy createHardEnemy(int id, int lane, float x, float y);
-float enemyLaneY(int lane);
+
 Enemy spawnEnemy(EnemyType type, int id);
+
 void updateEnemy(Enemy& enemy, float dt);
-void updateEnemies(std::vector<Enemy>& enemies,
-    std::vector<EnemyProjectile>& projectiles, float dt);
-void updateEnemyProjectiles(std::vector<EnemyProjectile>& projectiles, float dt);
+
+void updateEnemies(
+    std::vector<Enemy>& enemies,
+    std::vector<EnemyProjectile>& projectiles,
+    float dt);
+
+void updateEnemyProjectiles(
+    std::vector<EnemyProjectile>& projectiles,
+    float dt);
+
 bool damageEnemy(Enemy& enemy, int amount);
-void removeDeadEnemies(std::vector<Enemy>& enemies,
+
+void removeDeadEnemies(
+    std::vector<Enemy>& enemies,
     std::vector<EnemyDeathEvent>& deaths);
 
-// Member 3 integration: accesses the existing players vector; does not
-// change player.h, player.cpp, lane files or ProgressionManager.
 void prepareEnemyEncounters(std::vector<Enemy>& enemies);
-void resolveEnemyPlayerCombat(std::vector<Enemy>& enemies,
+
+void resolveEnemyPlayerCombat(
+    std::vector<Enemy>& enemies,
     std::vector<EnemyProjectile>& projectiles,
     float dt);
