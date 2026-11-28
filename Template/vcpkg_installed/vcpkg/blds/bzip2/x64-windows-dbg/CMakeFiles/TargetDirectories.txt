@@ -1,0 +1,6 @@
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/bzip2/x64-windows-dbg/CMakeFiles/bz2.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/bzip2/x64-windows-dbg/CMakeFiles/edit_cache.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/bzip2/x64-windows-dbg/CMakeFiles/rebuild_cache.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/bzip2/x64-windows-dbg/CMakeFiles/list_install_components.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/bzip2/x64-windows-dbg/CMakeFiles/install.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/bzip2/x64-windows-dbg/CMakeFiles/install/local.dir

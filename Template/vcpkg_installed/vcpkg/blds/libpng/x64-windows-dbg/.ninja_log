@@ -1,0 +1,21 @@
+# ninja log v7
+34	4206	8156175755844178	CMakeFiles/png_shared.dir/pngmem.c.obj	314e394d945c80ad
+116	4257	8156175756674944	CMakeFiles/png_shared.dir/pngwtran.c.obj	f19b7e56eb9d3ee7
+60	4258	8156175756114030	CMakeFiles/png_shared.dir/pngrio.c.obj	5582071d4ee840ed
+103	4265	8156175756536530	CMakeFiles/png_shared.dir/pngwio.c.obj	139f3b0029066907
+93	4270	8156175756434099	CMakeFiles/png_shared.dir/pngtrans.c.obj	ca6e710af30ae8bd
+17	4272	8156175755682558	CMakeFiles/png_shared.dir/pngerror.c.obj	7c1f8115250dcb80
+43	4282	8156175755933190	CMakeFiles/png_shared.dir/pngpread.c.obj	d60123b835725397
+27	4288	8156175755773608	CMakeFiles/png_shared.dir/pngget.c.obj	b0f8f5ffa78aad26
+133	4291	8156175756835702	CMakeFiles/png_shared.dir/intel/intel_init.c.obj	afa53950e419c52e
+87	4295	8156175756373494	CMakeFiles/png_shared.dir/pngset.c.obj	cb3d09ff2ac8c227
+125	4298	8156175756764330	CMakeFiles/png_shared.dir/pngwutil.c.obj	77fe2a5980dbfe9a
+52	4303	8156175756021823	CMakeFiles/png_shared.dir/pngread.c.obj	496849e38d878979
+4	4307	8156175755556126	CMakeFiles/png_shared.dir/png.c.obj	cd37f4ce51c61867
+109	4310	8156175756606167	CMakeFiles/png_shared.dir/pngwrite.c.obj	c0e54813c6c1854
+69	4322	8156175756195351	CMakeFiles/png_shared.dir/pngrtran.c.obj	f97f24cfb27f2215
+77	4340	8156175756283370	CMakeFiles/png_shared.dir/pngrutil.c.obj	7d0f07d2bb8d159
+141	4374	8156175756917817	CMakeFiles/png_shared.dir/intel/filter_sse2_intrinsics.c.obj	1c1ca537637c5bd8
+4375	5625	8156175810753778	libpng16d.dll	baea26b62ecdf349
+4375	5625	8156175810753778	libpng16d.lib	baea26b62ecdf349
+5625	5948	8156175811754191	CMakeFiles/install.util	e3b29b6fc87d8d27

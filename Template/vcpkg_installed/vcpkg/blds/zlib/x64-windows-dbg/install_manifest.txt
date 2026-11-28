@@ -1,0 +1,2 @@
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/zlib_x64-windows/debug/lib/zlibd.lib
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/pkgs/zlib_x64-windows/debug/bin/zlibd1.dll

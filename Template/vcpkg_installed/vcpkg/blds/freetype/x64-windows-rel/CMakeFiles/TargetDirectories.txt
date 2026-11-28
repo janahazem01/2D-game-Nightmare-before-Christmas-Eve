@@ -1,0 +1,8 @@
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/freetype.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/package.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/package_source.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/edit_cache.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/rebuild_cache.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/list_install_components.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/install.dir
+C:/Users/hazem/source/repos/janahazem01/Graphics/Template/vcpkg_installed/vcpkg/blds/freetype/x64-windows-rel/CMakeFiles/install/local.dir
